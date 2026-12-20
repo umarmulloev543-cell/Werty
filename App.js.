@@ -1,0 +1,77 @@
+
+import React from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  StatusBar,
+} from 'react-native';
+
+export default function App() {
+  return (
+    <View style={styles.container}>
+      <StatusBar barStyle="light-content" />
+
+      <Text style={styles.logo}>W</Text>
+      <Text style={styles.title}>Werty</Text>
+      <Text style={styles.subtitle}>
+        Общение без границ
+      </Text>
+
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>
+          Добро пожаловать!
+        </Text>
+        <Text style={styles.cardText}>
+          Твой новый мессенджер начинается здесь.
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#10131C',
+    justifyContent: 'center',
+    padding: 28,
+  },
+  logo: {
+    color: '#8B7CFF',
+    fontSize: 76,
+    fontWeight: '900',
+    textAlign: 'center',
+  },
+  title: {
+    color: '#FFFFFF',
+    fontSize: 38,
+    fontWeight: '800',
+    textAlign: 'center',
+    marginTop: 8,
+  },
+  subtitle: {
+    color: '#A5A9B8',
+    fontSize: 16,
+    textAlign: 'center',
+    marginTop: 8,
+    marginBottom: 35,
+  },
+  card: {
+    backgroundColor: '#202534',
+    padding: 24,
+    borderRadius: 20,
+  },
+  cardTitle: {
+    color: '#FFFFFF',
+    fontSize: 21,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  cardText: {
+    color: '#A5A9B8',
+    fontSize: 15,
+    textAlign: 'center',
+    marginTop: 12,
+  },
+});
