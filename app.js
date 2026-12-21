@@ -1,93 +1,135 @@
  
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
-
-const SUPABASE_URL = "https://pedosyqqzobxxjkeoigg.supabase.co";
-const SUPABASE_KEY = "sb_publishable_7mTtCMbqGwEmhotK5pYIIg_PI2e7fz0";
-
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
-
 const app = document.getElementById("app");
 
 app.innerHTML = `
-  <div class="auth">
-    <div class="logo">W</div>
-    <h1>Werty</h1>
-    <p>Твой мир общения</p>
+<style>
+.auth {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  font-family: Arial, sans-serif;
+  color: white;
+  background: #11111b;
+}
+.logo {
+  width: 70px;
+  height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 22px;
+  background: #7657ff;
+  font-size: 40px;
+  font-weight: bold;
+  margin-bottom: 15px;
+}
+.auth-box {
+  width: 100%;
+  max-width: 360px;
+  padding: 25px;
+  margin-top: 25px;
+  border-radius: 22px;
+  background: #1d1d2b;
+}
+.auth-box input {
+  width: 100%;
+  padding: 15px;
+  margin: 9px 0;
+  border: 1px solid #38384b;
+  border-radius: 12px;
+  background: #11111b;
+  color: white;
+  font-size: 16px;
+}
+.auth-box button {
+  width: 100%;
+  padding: 15px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 12px;
+  background: #7657ff;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+}
+#code-display {
+  margin-top: 18px;
+  color: #b6a8ff;
+  text-align: center;
+  font-size: 20px;
+  letter-spacing: 4px;
+}
+#message {
+  margin-top: 15px;
+  text-align: center;
+  color: #b6a8ff;
+}
+</style>
 
-    <div class="auth-box">
-      <h2 id="form-title">Создать аккаунт</h2>
+<div class="auth">
+  <div class="logo">W</div>
+  <h1>Werty</h1>
+  <p>Твой мир общения</p>
 
-      <input id="email" type="email" placeholder="Электронная почта">
-      <input id="password" type="password" placeholder="Пароль">
+  <div class="auth-box">
+    <h2>Создать аккаунт</h2>
 
-      <button id="submit-btn">Зарегистрироваться</button>
+    <input id="phone" type="tel"
+      placeholder="+7 999 123-45-67">
 
-      <p id="switch-text">
-        Уже есть аккаунт?
-        <span id="switch-mode">Войти</span>
-      </p>
+    <button id="get-code">Получить код</button>
 
-      <p id="message"></p>
+    <div id="code-area" style="display:none">
+      <input id="code-input" inputmode="numeric"
+        maxlength="6" placeholder="Введите код">
+
+      <div id="code-display"></div>
+
+      <button id="verify">Подтвердить</button>
     </div>
+
+    <p id="message"></p>
   </div>
+</div>
 `;
 
-let isLogin = false;
+let generatedCode = "";
 
-const message = document.getElementById("message");
-const button = document.getElementById("submit-btn");
+document.getElementById("get-code").onclick = () => {
+  const phone = document.getElementById("phone").value.trim();
+  const message = document.getElementById("message");
 
-document.getElementById("switch-mode").onclick = () => {
-  isLogin = !isLogin;
-
-  document.getElementById("form-title").textContent =
-    isLogin ? "Вход в аккаунт" : "Создать аккаунт";
-
-  button.textContent =
-    isLogin ? "Войти" : "Зарегистрироваться";
-
-  document.getElementById("switch-text").innerHTML =
-    isLogin
-      ? 'Нет аккаунта? <span id="switch-mode">Регистрация</span>'
-      : 'Уже есть аккаунт? <span id="switch-mode">Войти</span>';
-
-  document.getElementById("switch-mode").onclick =
-    document.getElementById("switch-mode").onclick;
-};
-
-button.onclick = async () => {
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
-
-  message.textContent = "";
-
-  if (!email || !password) {
-    message.textContent = "Заполни оба поля.";
+  if (phone.length < 7) {
+    message.textContent = "Введите правильный номер телефона.";
     return;
   }
 
-  button.disabled = true;
-  button.textContent = "Подожди...";
+  generatedCode = String(
+    Math.floor(100000 + Math.random() * 900000)
+  );
 
-  try {
-    const { data, error } = isLogin
-      ? await supabase.auth.signInWithPassword({ email, password })
-      : await supabase.auth.signUp({ email, password });
+  document.getElementById("code-area").style.display = "block";
+  document.getElementById("code-display").textContent =
+    "Тестовый код: " + generatedCode;
 
-    if (error) throw error;
+  message.textContent = "Введите тестовый код.";
+};
 
-    message.textContent = isLogin
-      ? "Вход выполнен!"
-      : data.session
-        ? "Аккаунт создан!"
-        : "Проверь почту и подтверди регистрацию.";
-  } catch (error) {
-    message.textContent = error.message;
-  } finally {
-    button.disabled = false;
-    button.textContent = isLogin ? "Войти" : "Зарегистрироваться";
+document.getElementById("verify").onclick = () => {
+  const enteredCode =
+    document.getElementById("code-input").value.trim();
+
+  const message = document.getElementById("message");
+
+  if (enteredCode === generatedCode && generatedCode !== "") {
+    message.textContent = "Номер подтверждён! (демо)";
+  } else {
+    message.textContent = "Неверный код. Попробуйте ещё раз.";
   }
 };
 
-console.log("Werty + Supabase подключены");
+console.log("Werty test phone registration loaded");
 
