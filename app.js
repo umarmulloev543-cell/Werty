@@ -3,95 +3,282 @@ const app = document.getElementById("app");
 
 app.innerHTML = `
 <style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #090912;
+  color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
 .auth {
   min-height: 100vh;
+  min-height: 100dvh;
+  position: relative;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 24px;
-  font-family: Arial, sans-serif;
-  color: white;
-  background: #11111b;
+  padding: 32px 22px;
+  background:
+    radial-gradient(ellipse at 50% 5%, #482b9b55, transparent 48%),
+    radial-gradient(ellipse at 100% 100%, #38206a33, transparent 45%),
+    #090912;
 }
+
+.glow {
+  position: absolute;
+  width: 240px;
+  height: 240px;
+  background: #7546ff;
+  filter: blur(130px);
+  opacity: .2;
+  top: 10%;
+  left: -100px;
+  pointer-events: none;
+}
+
+.brand {
+  text-align: center;
+  position: relative;
+  z-index: 1;
+  margin-bottom: 30px;
+}
+
 .logo {
-  width: 70px;
-  height: 70px;
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 17px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 22px;
-  background: #7657ff;
-  font-size: 40px;
-  font-weight: bold;
-  margin-bottom: 15px;
+  border-radius: 25px;
+  background: linear-gradient(145deg, #a18aff, #7045f5 60%, #5128c7);
+  box-shadow: 0 12px 45px #774aff55,
+              inset 0 1px 1px #ffffff66;
+  font-size: 43px;
+  font-weight: 850;
+  letter-spacing: -3px;
 }
+
+.brand h1 {
+  font-size: 35px;
+  letter-spacing: -1.5px;
+  margin: 0;
+  font-weight: 800;
+}
+
+.brand p {
+  margin: 8px 0 0;
+  color: #9996ae;
+  font-size: 14px;
+}
+
 .auth-box {
   width: 100%;
-  max-width: 360px;
-  padding: 25px;
-  margin-top: 25px;
-  border-radius: 22px;
-  background: #1d1d2b;
+  max-width: 390px;
+  position: relative;
+  z-index: 1;
+  padding: 27px 23px;
+  border: 1px solid #ffffff12;
+  border-radius: 25px;
+  background: linear-gradient(145deg, #1d1b2b, #151421);
+  box-shadow: 0 25px 80px #00000066;
 }
+
+.eyebrow {
+  color: #a995ff;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 2px;
+  margin-bottom: 12px;
+}
+
+.auth-box h2 {
+  font-size: 25px;
+  letter-spacing: -.7px;
+  margin: 0 0 9px;
+}
+
+.description {
+  color: #9997aa;
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 0 0 25px;
+}
+
+.field-label {
+  display: block;
+  font-size: 12px;
+  color: #c7c3d6;
+  margin-bottom: 9px;
+  font-weight: 600;
+}
+
+.input-wrap {
+  display: flex;
+  align-items: center;
+  border: 1px solid #373347;
+  border-radius: 14px;
+  background: #11101c;
+  transition: .2s;
+  overflow: hidden;
+}
+
+.input-wrap:focus-within {
+  border-color: #947aff;
+  box-shadow: 0 0 0 3px #8c6bff1c;
+}
+
+.phone-icon {
+  padding-left: 15px;
+  font-size: 18px;
+}
+
 .auth-box input {
+  min-width: 0;
   width: 100%;
-  padding: 15px;
-  margin: 9px 0;
-  border: 1px solid #38384b;
-  border-radius: 12px;
-  background: #11111b;
+  padding: 16px 13px;
   color: white;
-  font-size: 16px;
+  font-size: 15px;
+  border: none;
+  outline: none;
+  background: transparent;
 }
-.auth-box button {
+
+.auth-box input::placeholder {
+  color: #686579;
+}
+
+.main-button {
   width: 100%;
-  padding: 15px;
+  border: none;
+  border-radius: 14px;
+  padding: 16px;
+  margin-top: 17px;
+  color: white;
+  font-size: 15px;
+  font-weight: 750;
+  background: linear-gradient(110deg, #936fff, #7044ed);
+  box-shadow: 0 8px 25px #754cff40;
+  cursor: pointer;
+  transition: transform .2s, filter .2s;
+}
+
+.main-button:active {
+  transform: scale(.98);
+  filter: brightness(1.15);
+}
+
+.code-area {
+  display: none;
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid #ffffff12;
+}
+
+.code-display {
+  padding: 13px;
   margin-top: 12px;
-  border: 0;
+  text-align: center;
   border-radius: 12px;
-  background: #7657ff;
-  color: white;
-  font-size: 16px;
-  font-weight: bold;
+  background: #7657ff18;
+  border: 1px dashed #8d75ff66;
+  color: #c1b2ff;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 2px;
 }
-#code-display {
-  margin-top: 18px;
-  color: #b6a8ff;
-  text-align: center;
-  font-size: 20px;
-  letter-spacing: 4px;
-}
+
 #message {
-  margin-top: 15px;
+  min-height: 18px;
+  margin: 15px 0 0;
   text-align: center;
-  color: #b6a8ff;
+  font-size: 12px;
+  color: #b7a8ff;
+  line-height: 1.5;
+}
+
+.footer {
+  position: relative;
+  z-index: 1;
+  color: #777487;
+  font-size: 11px;
+  text-align: center;
+  margin-top: 23px;
+}
+
+.footer span {
+  color: #aa96ff;
+}
+
+@media (max-width: 380px) {
+  .auth-box {
+    padding: 23px 18px;
+  }
+  .brand h1 {
+    font-size: 31px;
+  }
 }
 </style>
 
 <div class="auth">
-  <div class="logo">W</div>
-  <h1>Werty</h1>
-  <p>Твой мир общения</p>
+  <div class="glow"></div>
+
+  <div class="brand">
+    <div class="logo">W</div>
+    <h1>Werty</h1>
+    <p>Твой мир. Твоё общение.</p>
+  </div>
 
   <div class="auth-box">
-    <h2>Создать аккаунт</h2>
+    <div class="eyebrow">WELCOME TO WERTY</div>
+    <h2>Начнём общаться?</h2>
+    <p class="description">
+      Введи номер телефона, чтобы продолжить.
+    </p>
 
-    <input id="phone" type="tel"
-      placeholder="+7 999 123-45-67">
+    <label class="field-label" for="phone">
+      Номер телефона
+    </label>
 
-    <button id="get-code">Получить код</button>
+    <div class="input-wrap">
+      <span class="phone-icon">☎</span>
+      <input id="phone" type="tel"
+        placeholder="+7 999 123-45-67"
+        autocomplete="tel">
+    </div>
 
-    <div id="code-area" style="display:none">
-      <input id="code-input" inputmode="numeric"
-        maxlength="6" placeholder="Введите код">
+    <button class="main-button" id="get-code">
+      Получить код
+    </button>
 
-      <div id="code-display"></div>
+    <div class="code-area" id="code-area">
+      <label class="field-label" for="code-input">
+        Код подтверждения
+      </label>
 
-      <button id="verify">Подтвердить</button>
+      <div class="input-wrap">
+        <input id="code-input" inputmode="numeric"
+          maxlength="6" placeholder="000000">
+      </div>
+
+      <div class="code-display" id="code-display"></div>
+
+      <button class="main-button" id="verify">
+        Подтвердить номер
+      </button>
     </div>
 
     <p id="message"></p>
+  </div>
+
+  <div class="footer">
+    Создано для общения. <span>Werty © 2026</span>
   </div>
 </div>
 `;
@@ -102,8 +289,8 @@ document.getElementById("get-code").onclick = () => {
   const phone = document.getElementById("phone").value.trim();
   const message = document.getElementById("message");
 
-  if (phone.length < 7) {
-    message.textContent = "Введите правильный номер телефона.";
+  if (phone.replace(/\D/g, "").length < 7) {
+    message.textContent = "Проверь номер телефона.";
     return;
   }
 
@@ -113,9 +300,9 @@ document.getElementById("get-code").onclick = () => {
 
   document.getElementById("code-area").style.display = "block";
   document.getElementById("code-display").textContent =
-    "Тестовый код: " + generatedCode;
+    "ТЕСТОВЫЙ КОД: " + generatedCode;
 
-  message.textContent = "Введите тестовый код.";
+  message.textContent = "Код создан. Введи его выше.";
 };
 
 document.getElementById("verify").onclick = () => {
@@ -125,11 +312,9 @@ document.getElementById("verify").onclick = () => {
   const message = document.getElementById("message");
 
   if (enteredCode === generatedCode && generatedCode !== "") {
-    message.textContent = "Номер подтверждён! (демо)";
+    message.textContent = "Номер подтверждён! Это демоверсия.";
   } else {
-    message.textContent = "Неверный код. Попробуйте ещё раз.";
+    message.textContent = "Неверный код. Попробуй ещё раз.";
   }
 };
-
-console.log("Werty test phone registration loaded");
 
