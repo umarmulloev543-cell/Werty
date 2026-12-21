@@ -310,7 +310,38 @@ document.getElementById("get-code").onclick = () => {
   message.textContent = "Код создан. Введи его выше.";
 };
 
-document.getElementById("verify").onclick = () => {
+document.getElementById("verify").onclick = async () => {
+  const enteredCode =
+    document.getElementById("code-input").value.trim();
+
+  const message = document.getElementById("message");
+  const button = document.getElementById("verify");
+
+  if (enteredCode !== generatedCode || !generatedCode) {
+    message.textContent = "Неверный код.";
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Создаём аккаунт...";
+
+  try {
+    const { data, error } =
+      await supabase.auth.signInAnonymously();
+
+    if (error) throw error;
+
+    message.textContent = "Аккаунт создан! Добро пожаловать в Werty.";
+
+    console.log("Werty user:", data.user.id);
+
+  } catch (error) {
+    message.textContent = "Ошибка: " + error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Подтвердить номер";
+  }
+};
   const enteredCode =
     document.getElementById("code-input").value.trim();
 
