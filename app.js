@@ -28,8 +28,41 @@ h2{font-size:21px;margin:0 0 15px}
 .muted{color:#9996ae;font-size:13px}
 input{width:100%;padding:15px;background:#0e0d18;color:white;border:1px solid #39354d;border-radius:12px;outline:none;margin:8px 0}
 input:focus{border-color:#947aff}
-.primary{width:100%;padding:15px;background:linear-gradient(110deg,#936fff,#7044ed);color:white;border-radius:12px;font-weight:bold;margin-top:12px}
-.secondary{padding:10px 14px;background:#29243f;color:#c9baff;border-radius:10px}
+.primary{
+  width:100%;
+  min-height:46px;
+  padding:11px 18px;
+  background:linear-gradient(135deg,#9878ff,#7044ed);
+  color:white;
+  border-radius:13px;
+  font-weight:600;
+  font-size:15px;
+  margin-top:10px;
+  box-shadow:0 4px 12px #7044ed25;
+  transition:all .18s ease;
+}
+
+.secondary{
+  min-height:38px;
+  padding:8px 14px;
+  background:#29243f;
+  color:#d5c8ff;
+  border:1px solid #494064;
+  border-radius:11px;
+  font-size:14px;
+  font-weight:600;
+  transition:all .18s ease;
+}
+
+.primary:active,.secondary:active{
+  transform:scale(.97);
+  filter:brightness(1.12);
+}
+
+button:disabled{
+  opacity:.55;
+  cursor:wait;
+}
 .item{display:flex;align-items:center;gap:13px;padding:13px 4px;border-bottom:1px solid #29263d;cursor:pointer}
 .item:last-child{border:0}
 .avatar{width:46px;height:46px;border-radius:50%;background:#34265d;display:grid;place-items:center;font-size:18px;font-weight:bold;flex-shrink:0;color:#d4c8ff}
