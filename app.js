@@ -1,4 +1,4 @@
-  
+.  
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
 
 const SUPABASE_URL = "https://pedosyqqzobxxjkeoigg.supabase.co";
@@ -264,31 +264,39 @@ async function renderHome() {
     realtimeChannel = null;
   }
 
-  app.innerHTML = `
-    <div class="shell">
-      ${header()}
-      <div class="content">
-        <div class="panel">
-          <div class="row" style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
-            <div>
-              <h2>Привет, ${safeText(currentProfile.display_name)}</h2>
-              <div class="muted">@${safeText(currentProfile.username)}</div>
-            </div>
-            <button class="secondary" id="logout">Выйти</button>
-          </div>
+  
+app.innerHTML = `
+  <div class="shell">
+    ${header()}
+    <div class="content">
+
+      <div class="row" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px">
+        <div>
+          <div class="muted" style="font-size:13px">Добро пожаловать</div>
+          <h2 style="margin:3px 0">${safeText(currentProfile.display_name)}</h2>
+          <div class="muted">@${safeText(currentProfile.username)}</div>
         </div>
-        <div class="panel">
-          <h2>Найти людей</h2>
-          <input id="search" placeholder="Введи username или @username">
-          <div id="search-results"></div>
-        </div>
-        <div class="panel">
-          <h2>Мои чаты</h2>
-          <div id="chat-list"><div class="empty">Загружаем чаты...</div></div>
-        </div>
-        <p class="notice" id="notice"></p>
+        <button class="secondary" id="logout">Выйти</button>
       </div>
-    </div>`;
+
+      <div style="margin-bottom:22px">
+        <input id="search" placeholder="Поиск людей и username" style="width:100%;box-sizing:border-box">
+        <div id="search-results"></div>
+      </div>
+
+      <div style="margin-bottom:12px">
+        <h2 style="margin:0">Мои чаты</h2>
+        <div class="muted" style="font-size:13px;margin-top:4px">Твои личные переписки</div>
+      </div>
+
+      <div id="chat-list">
+        <div class="empty">Загружаем чаты...</div>
+      </div>
+
+      <p class="notice" id="notice"></p>
+    </div>
+  </div>`;
+
 
   document.getElementById("logout").onclick = async () => {
     await supabase.auth.signOut();
