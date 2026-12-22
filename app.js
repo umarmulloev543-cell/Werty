@@ -269,7 +269,7 @@ async function renderHome() {
       ${header()}
       <div class="content">
         <div class="panel">
-          <div class="row">
+          <div class="row" style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
             <div>
               <h2>Привет, ${safeText(currentProfile.display_name)}</h2>
               <div class="muted">@${safeText(currentProfile.username)}</div>
