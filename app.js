@@ -28,31 +28,49 @@ h2{font-size:21px;margin:0 0 15px}
 .muted{color:#9996ae;font-size:13px}
 input{width:100%;padding:15px;background:#0e0d18;color:white;border:1px solid #39354d;border-radius:12px;outline:none;margin:8px 0}
 input:focus{border-color:#947aff}
+
 .primary{
-  width:100%;
-  min-height:46px;
-  padding:11px 18px;
+  width:auto;
+  min-width:140px;
+  min-height:44px;
+  padding:11px 20px;
   background:linear-gradient(135deg,#9878ff,#7044ed);
-  color:white;
-  border-radius:13px;
-  font-weight:600;
-  font-size:15px;
+  color:#fff;
+  border-radius:14px;
+  font-size:14px;
+  font-weight:650;
   margin-top:10px;
-  box-shadow:0 4px 12px #7044ed25;
-  transition:all .18s ease;
+  box-shadow:0 4px 14px #7044ed35;
+  transition:transform .2s,filter .2s;
+}
+
+.auth-box .primary{
+  width:100%;
 }
 
 .secondary{
-  min-height:38px;
-  padding:8px 14px;
+  min-height:40px;
+  padding:9px 16px;
   background:#29243f;
   color:#d5c8ff;
   border:1px solid #494064;
-  border-radius:11px;
+  border-radius:13px;
   font-size:14px;
   font-weight:600;
-  transition:all .18s ease;
+  white-space:nowrap;
+  transition:transform .2s,background .2s;
 }
+
+.primary:active,.secondary:active{
+  transform:scale(.96);
+  filter:brightness(1.15);
+}
+
+button:disabled{
+  opacity:.55;
+  cursor:wait;
+}
+
 
 .primary:active,.secondary:active{
   transform:scale(.97);
