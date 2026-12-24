@@ -210,28 +210,128 @@ async function loadChats() {
 }
 
 async function openDirectChat(person) {
-  if (!person?.id || person.id === currentUser.id) return;
-  const newButton = $("new-chat"); if (newButton) newButton.disabled = true;
+  if (!person?.id || person.id === currentUser?.id) return;
+
+  const newButton = $("new-chat");
+  if (newButton) newButton.disabled = true;
+
   try {
-    const {data:mine,error:mineError} = await supabase.from("conversation_members").select("conversation_id").eq("user_id",currentUser.id);
-    if (mineError) throw mineError;
-    const ids = (mine || []).map(x => x.conversation_id);
-    if (ids.length) {
-      const {data:shared,error} = await supabase.from("conversation_members").select("conversation_id").eq("user_id",person.id).in("conversation_id",ids).limit(1);
-      if (error) throw error;
-      if (shared?.length) { await openChat(shared[0].conversation_id,person); return; }
+    // Проверяем реальную авторизацию, а не старую переменную
+    const { data: sessionData, error: sessionError } =
+      await supabase.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    if (!sessionData.session) {
+      throw new Error("Сессия закончилась. Войди в аккаунт заново.");
     }
-    const {data:conversation,error:conversationError} = await supabase.from("conversations").insert({created_by:currentUser.id}).select("id").single();
-    if (conversationError) throw conversationError;
-    const {error:firstMemberError} = await supabase.from("conversation_members").insert({conversation_id:conversation.id,user_id:currentUser.id});
-    if (firstMemberError) throw firstMemberError;
-    const {error:secondMemberError} = await supabase.from("conversation_members").insert({conversation_id:conversation.id,user_id:person.id});
-    if (secondMemberError) throw secondMemberError;
-    await openChat(conversation.id,person);
+
+    const { data: userData, error: userError } =
+      await supabase.auth.getUser();
+
+    if (userError) throw userError;
+
+    const authUser = userData.user;
+
+    if (!authUser) {
+      throw new Error("Supabase не подтвердил пользователя.");
+    }
+
+    // Используем только подтверждённый ID
+    currentUser = authUser;
+
+    const { data: mine, error: mineError } =
+      await supabase
+        .from("conversation_members")
+        .select("conversation_id")
+        .eq("user_id", authUser.id);
+
+    if (mineError) throw mineError;
+
+    const ids = [...new Set(
+      (mine || []).map(item => item.conversation_id)
+    )];
+
+    // Проверяем, существует ли уже общий чат
+    if (ids.length) {
+      const { data: shared, error: sharedError } =
+        await supabase
+          .from("conversation_members")
+          .select("conversation_id")
+          .eq("user_id", person.id)
+          .in("conversation_id", ids)
+          .limit(1);
+
+      if (sharedError) throw sharedError;
+
+      if (shared?.length) {
+        await openChat(shared[0].conversation_id, person);
+        return;
+      }
+    }
+
+    // Создаём новую переписку
+    const { data: conversation, error: conversationError } =
+      await supabase
+        .from("conversations")
+        .insert({ created_by: authUser.id })
+        .select("id")
+        .single();
+
+    if (conversationError) {
+      throw new Error(
+        "Ошибка создания переписки.\n" +
+        conversationError.message +
+        "\n\nID авторизованного пользователя: " + authUser.id
+      );
+    }
+
+    // Добавляем себя
+    const { error: firstError } =
+      await supabase
+        .from("conversation_members")
+        .insert({
+          conversation_id: conversation.id,
+          user_id: authUser.id
+        });
+
+    if (firstError) {
+      throw new Error("Ошибка добавления первого участника: " + firstError.message);
+    }
+
+    // Добавляем собеседника
+    const { error: secondError } =
+      await supabase
+        .from("conversation_members")
+        .insert({
+          conversation_id: conversation.id,
+          user_id: person.id
+        });
+
+    if (secondError) {
+      throw new Error("Ошибка добавления второго участника: " + secondError.message);
+    }
+
+    await openChat(conversation.id, person);
+
   } catch (error) {
-    const list = $("side-list"); if (list) list.insertAdjacentHTML("afterbegin",`<div class="notice">Не удалось открыть чат: ${esc(error.message)}</div>`);
-  } finally { if (newButton) newButton.disabled = false; }
+    const list = $("side-list");
+
+    if (list) {
+      const message = document.createElement("div");
+      message.className = "notice";
+      message.textContent = "Не удалось открыть чат: " + error.message;
+      list.prepend(message);
+    }
+
+    console.error("Werty chat error:", error);
+
+  } finally {
+    if (newButton) newButton.disabled = false;
+  }
 }
+
+
 
 async function openChat(conversationId,person) {
   activeConversation = conversationId; activePerson = person; removeRealtime();
