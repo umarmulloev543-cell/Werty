@@ -21,74 +21,290 @@ if (!app) throw new Error("Не найден элемент #app");
 
 const style = document.createElement("style");
 style.textContent = `
-:root{color-scheme:dark;--bg:#0b0913;--panel:#151122;--line:#302744;--purple:#8b5cf6;--muted:#a59bb8;--text:#f7f3ff;--safe:env(safe-area-inset-bottom,0px)}
+:root{
+  color-scheme:dark;
+  --bg:#0b0913;
+  --panel:#151122;
+  --line:#302744;
+  --purple:#8b5cf6;
+  --muted:#a59bb8;
+  --text:#f7f3ff;
+  --safe:env(safe-area-inset-bottom,0px)
+}
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-body{min-height:100dvh}button,input{font:inherit}button{cursor:pointer}#app{min-height:100dvh}
-.loading,.auth-wrap{min-height:100svh;display:flex;align-items:center;justify-content:center;padding:28px 20px calc(28px + var(--safe));}
+html,body{
+  margin:0;
+  min-height:100%;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif
+}
+body{min-height:100dvh}
+button,input{font:inherit}
+button{cursor:pointer}
+#app{min-height:100dvh}
+
+.loading,.auth-wrap{
+  min-height:100svh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:28px 20px calc(28px + var(--safe))
+}
 .loading{flex-direction:column;text-align:center}
-.logo{width:76px;height:76px;border-radius:25px;background:linear-gradient(145deg,#a78bfa,#6d28d9);display:grid;place-items:center;font-size:43px;font-weight:850;box-shadow:0 15px 50px #7c3aed55;margin-bottom:16px}
-.loading h1,.auth-brand h1{font-size:35px;line-height:1.05;letter-spacing:-1.5px;margin:0;font-weight:850}
-.loading p,.auth-brand p{margin:8px 0 0;color:#b9a9d8;font-size:14px;line-height:1.4}
-.auth-wrap{flex-direction:column;gap:24px}.auth-brand{display:flex;flex-direction:column;align-items:center;text-align:center}
-.auth-card{width:min(100%,410px);background:linear-gradient(160deg,#1b1630,#12101c);border:1px solid var(--line);border-radius:25px;padding:25px;box-shadow:0 20px 70px #0006}
-.auth-card h2{margin:0 0 8px;font-size:22px}.muted{color:var(--muted);font-size:13px;line-height:1.5}
-.field{display:block;width:100%;height:51px;border-radius:14px;border:1px solid #403455;background:#100d19;color:white;padding:0 15px;outline:none;margin-top:12px}
-.field:focus,.search:focus{border-color:var(--purple);box-shadow:0 0 0 3px #8b5cf622}
-.primary,.secondary,.icon-btn{border:0;border-radius:14px;min-height:48px;padding:0 17px;color:white;font-weight:700}
-.primary{width:100%;margin-top:14px;background:linear-gradient(110deg,#8b5cf6,#6d28d9);box-shadow:0 8px 24px #7c3aed35}
-.primary:disabled{opacity:.55;cursor:wait}.secondary{background:#2a2140;border:1px solid #493765}
-.notice{margin-top:13px;padding:11px 13px;border-radius:12px;background:#211a32;color:#d9c9ff;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
-.notice.error{background:#351c2a;color:#ffb8ca}.hidden{display:none!important}
-.app-shell{height:100dvh;min-height:560px;display:grid;grid-template-columns:350px minmax(0,1fr);background:var(--bg);overflow:hidden}
-.sidebar{min-width:0;background:#100d19;border-right:1px solid var(--line);display:flex;flex-direction:column}
-.side-head{padding:21px 19px 14px}.brand-row{display:flex;align-items:center;justify-content:space-between}
-.brand{display:flex;align-items:center;gap:11px}.brand-mark{width:40px;height:40px;border-radius:14px;background:linear-gradient(145deg,#a78bfa,#6d28d9);display:grid;place-items:center;font-size:23px;font-weight:900}
-.brand-name{font-size:22px;font-weight:850;letter-spacing:-.7px}.brand-sub{font-size:11px;color:var(--muted);margin-top:2px}
-.icon-btn{width:42px;height:42px;min-height:42px;padding:0;background:#211a32;font-size:22px;border:1px solid #3a2d50}
-.search{width:100%;height:45px;margin-top:19px;border-radius:14px;background:#1a1526;border:1px solid #342944;color:white;padding:0 14px;outline:none}
-.tabs{display:flex;gap:6px;padding:0 18px 13px}.tab{flex:1;border:0;border-radius:11px;background:transparent;color:var(--muted);padding:10px 5px;font-size:13px;font-weight:700}
-.tab.active{background:#2b2042;color:#d8c8ff}.side-list{overflow:auto;flex:1;padding:3px 9px 12px}
-.section-label{padding:10px;color:#8f84a2;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1px}
-.person-row{width:100%;display:flex;align-items:center;gap:12px;padding:11px;border:0;border-radius:15px;background:transparent;color:var(--text);text-align:left}
-.person-row:hover{background:#211a32}.avatar{width:47px;height:47px;flex:0 0 47px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#8b5cf6,#4c1d95);font-size:18px;font-weight:800;overflow:hidden}
-.avatar img{width:100%;height:100%;object-fit:cover}.person-meta{min-width:0;flex:1}
-.person-name{font-weight:750;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.person-last{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:5px}
+.logo{
+  width:76px;height:76px;border-radius:25px;
+  background:linear-gradient(145deg,#a78bfa,#6d28d9);
+  display:grid;place-items:center;font-size:43px;
+  font-weight:850;box-shadow:0 15px 50px #7c3aed55;
+  margin-bottom:16px
+}
+.loading h1,.auth-brand h1{
+  font-size:35px;line-height:1.05;letter-spacing:-1.5px;
+  margin:0;font-weight:850
+}
+.loading p,.auth-brand p{
+  margin:8px 0 0;color:#b9a9d8;font-size:14px;line-height:1.4
+}
+.auth-wrap{flex-direction:column;gap:24px}
+.auth-brand{
+  display:flex;flex-direction:column;
+  align-items:center;text-align:center
+}
+.auth-card{
+  width:min(100%,410px);
+  background:linear-gradient(160deg,#1b1630,#12101c);
+  border:1px solid var(--line);border-radius:25px;
+  padding:25px;box-shadow:0 20px 70px #0006
+}
+.auth-card h2{margin:0 0 8px;font-size:22px}
+.muted{color:var(--muted);font-size:13px;line-height:1.5}
+.field{
+  display:block;width:100%;height:51px;border-radius:14px;
+  border:1px solid #403455;background:#100d19;color:white;
+  padding:0 15px;outline:none;margin-top:12px
+}
+.field:focus,.search:focus{
+  border-color:var(--purple);box-shadow:0 0 0 3px #8b5cf622
+}
+.primary,.secondary,.icon-btn{
+  border:0;border-radius:14px;min-height:48px;
+  padding:0 17px;color:white;font-weight:700
+}
+.primary{
+  width:100%;margin-top:14px;
+  background:linear-gradient(110deg,#8b5cf6,#6d28d9);
+  box-shadow:0 8px 24px #7c3aed35
+}
+.primary:disabled{opacity:.55;cursor:wait}
+.secondary{background:#2a2140;border:1px solid #493765}
+.notice{
+  margin-top:13px;padding:11px 13px;border-radius:12px;
+  background:#211a32;color:#d9c9ff;font-size:13px;
+  line-height:1.45;overflow-wrap:anywhere
+}
+.notice.error{background:#351c2a;color:#ffb8ca}
+.hidden{display:none!important}
+
+.app-shell{
+  height:100dvh;min-height:560px;
+  display:grid;grid-template-columns:350px minmax(0,1fr);
+  background:var(--bg);overflow:hidden
+}
+.sidebar{
+  min-width:0;background:#100d19;
+  border-right:1px solid var(--line);
+  display:flex;flex-direction:column
+}
+.side-head{padding:21px 19px 14px}
+.brand-row{display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:11px}
+.brand-mark{
+  width:40px;height:40px;border-radius:14px;
+  background:linear-gradient(145deg,#a78bfa,#6d28d9);
+  display:grid;place-items:center;font-size:23px;font-weight:900
+}
+.brand-name{font-size:22px;font-weight:850;letter-spacing:-.7px}
+.brand-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.icon-btn{
+  width:42px;height:42px;min-height:42px;padding:0;
+  background:#211a32;font-size:22px;border:1px solid #3a2d50
+}
+.search{
+  width:100%;height:45px;margin-top:19px;border-radius:14px;
+  background:#1a1526;border:1px solid #342944;
+  color:white;padding:0 14px;outline:none
+}
+.tabs{display:flex;gap:6px;padding:0 18px 13px}
+.tab{
+  flex:1;border:0;border-radius:11px;background:transparent;
+  color:var(--muted);padding:10px 5px;font-size:13px;font-weight:700
+}
+.tab.active{background:#2b2042;color:#d8c8ff}
+.side-list{overflow:auto;flex:1;padding:3px 9px 12px}
+.section-label{
+  padding:10px;color:#8f84a2;font-size:11px;
+  font-weight:800;text-transform:uppercase;letter-spacing:1px
+}
+.person-row{
+  width:100%;display:flex;align-items:center;gap:12px;
+  padding:11px;border:0;border-radius:15px;
+  background:transparent;color:var(--text);text-align:left
+}
+.person-row:hover{background:#211a32}
+.avatar{
+  width:47px;height:47px;flex:0 0 47px;border-radius:50%;
+  display:grid;place-items:center;
+  background:linear-gradient(145deg,#8b5cf6,#4c1d95);
+  font-size:18px;font-weight:800;overflow:hidden
+}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.person-meta{min-width:0;flex:1}
+.person-name{
+  font-weight:750;font-size:14px;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis
+}
+.person-last{
+  font-size:12px;color:var(--muted);white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;margin-top:5px
+}
 .person-time{font-size:10px;color:#8e83a0;align-self:flex-start;padding-top:4px}
-.sidebar-bottom{padding:12px 14px calc(12px + var(--safe));border-top:1px solid var(--line);display:flex;gap:7px}
-.nav-btn{flex:1;border:0;background:transparent;color:var(--muted);border-radius:12px;padding:10px 4px;font-size:11px}
+.sidebar-bottom{
+  padding:12px 14px calc(12px + var(--safe));
+  border-top:1px solid var(--line);display:flex;gap:7px
+}
+.nav-btn{
+  flex:1;border:0;background:transparent;color:var(--muted);
+  border-radius:12px;padding:10px 4px;font-size:11px
+}
 .nav-btn.active{background:#2b2042;color:#d8c8ff}
-.main-panel{min-width:0;min-height:0;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 0%,#211735 0%,#100d19 55%)}
-.welcome-panel{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px}
-.welcome-inner{max-width:390px}.welcome-logo{width:88px;height:88px;border-radius:29px;margin:0 auto 20px;background:linear-gradient(145deg,#a78bfa,#6d28d9);display:grid;place-items:center;font-size:48px;font-weight:900;box-shadow:0 15px 55px #7c3aed44}
-.welcome-panel h2{font-size:27px;margin:0 0 9px}.welcome-panel p{color:var(--muted);line-height:1.6;margin:0}
+
+.main-panel{
+  min-width:0;min-height:0;display:flex;flex-direction:column;
+  background:radial-gradient(ellipse at 50% 0%,#211735 0%,#100d19 55%)
+}
+.welcome-panel{
+  flex:1;display:flex;align-items:center;justify-content:center;
+  text-align:center;padding:30px
+}
+.welcome-inner{max-width:390px}
+.welcome-logo{
+  width:88px;height:88px;border-radius:29px;margin:0 auto 20px;
+  background:linear-gradient(145deg,#a78bfa,#6d28d9);
+  display:grid;place-items:center;font-size:48px;
+  font-weight:900;box-shadow:0 15px 55px #7c3aed44
+}
+.welcome-panel h2{font-size:27px;margin:0 0 9px}
+.welcome-panel p{color:var(--muted);line-height:1.6;margin:0}
+
 .chat-view{height:100%;min-height:0;display:flex;flex-direction:column}
-.chat-header{height:76px;flex:0 0 76px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 22px;background:#100d19aa}
-.chat-header .avatar{width:43px;height:43px;flex-basis:43px}.chat-title{font-weight:800}
-.chat-subtitle{font-size:12px;color:var(--muted);margin-top:4px}.mobile-back{display:none}
-.messages{flex:1;overflow:auto;padding:22px;display:flex;flex-direction:column;gap:9px}
-.message{max-width:min(72%,520px);padding:10px 13px 7px;border-radius:16px;background:#241d34;align-self:flex-start;overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.4}
-.message.mine{align-self:flex-end;background:linear-gradient(130deg,#7545d1,#5b2ab1)}
-.message-time{text-align:right;font-size:10px;color:#c5b7df;margin-top:5px}
-.send-area{display:flex;gap:10px;padding:13px 20px calc(13px + var(--safe));border-top:1px solid var(--line);background:#100d19}
-.send-area input{flex:1;min-width:0;height:48px;border-radius:15px;border:1px solid #3b2e50;background:#1a1526;color:white;padding:0 15px;outline:none}
-.send-area button{width:49px;border:0;border-radius:15px;background:var(--purple);color:white;font-size:20px}
+.chat-header{
+  height:76px;flex:0 0 76px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:12px;padding:0 22px;
+  background:#100d19aa
+}
+.chat-header .avatar{width:43px;height:43px;flex-basis:43px}
+.chat-title{font-weight:800}
+.chat-subtitle{font-size:12px;color:var(--muted);margin-top:4px}
+.mobile-back{display:none}
+
+/* Исправленное оформление сообщений */
+.messages{
+  flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
+  padding:22px;display:flex;flex-direction:column;
+  align-items:stretch;gap:9px;
+  scroll-behavior:smooth;
+  overscroll-behavior:contain
+}
+.message{
+  display:block;
+  width:fit-content;
+  min-width:48px;
+  max-width:min(78%,560px);
+  padding:9px 12px 6px;
+  border-radius:17px;
+  background:#241d34;
+  align-self:flex-start;
+  overflow:hidden;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+  white-space:normal;
+  line-height:1.4;
+  box-shadow:0 2px 8px #0002
+}
+.message.mine{
+  align-self:flex-end;
+  background:linear-gradient(130deg,#7545d1,#5b2ab1);
+  border-bottom-right-radius:5px
+}
+.message:not(.mine){border-bottom-left-radius:5px}
+.message-text{
+  display:block;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+  font-size:14px;
+  line-height:1.45;
+  text-align:left
+}
+.message-time{
+  display:block;
+  width:100%;
+  text-align:right;
+  font-size:10px;
+  line-height:1;
+  color:#cbbce5;
+  margin-top:5px;
+  white-space:nowrap;
+  opacity:.85
+}
+.message.mine .message-time{color:#e5d8ff}
+
+.send-area{
+  display:flex;gap:10px;padding:13px 20px calc(13px + var(--safe));
+  border-top:1px solid var(--line);background:#100d19
+}
+.send-area input{
+  flex:1;min-width:0;height:48px;border-radius:15px;
+  border:1px solid #3b2e50;background:#1a1526;
+  color:white;padding:0 15px;outline:none
+}
+.send-area input:focus{border-color:var(--purple)}
+.send-area button{
+  width:49px;flex:0 0 49px;border:0;border-radius:15px;
+  background:var(--purple);color:white;font-size:20px
+}
+.send-area button:disabled{opacity:.5}
+
 .profile-view{padding:35px 22px;max-width:600px;width:100%;margin:0 auto}
-.profile-card{background:#191426;border:1px solid var(--line);border-radius:22px;padding:24px;text-align:center}
+.profile-card{
+  background:#191426;border:1px solid var(--line);
+  border-radius:22px;padding:24px;text-align:center
+}
 .profile-card .avatar{width:82px;height:82px;font-size:28px;margin:0 auto 13px}
-.profile-card h2{margin:0 0 5px}.profile-card p{color:var(--muted);margin:0 0 18px}
-.profile-actions{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}.profile-actions button{width:auto;margin:0}
+.profile-card h2{margin:0 0 5px}
+.profile-card p{color:var(--muted);margin:0 0 18px}
+.profile-actions{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
+.profile-actions button{width:auto;margin:0}
 .empty{padding:25px 14px;text-align:center;color:var(--muted);font-size:13px;line-height:1.5}
+
 @media(max-width:720px){
-.app-shell{display:block;height:100dvh;min-height:0}.sidebar{height:100%;width:100%;border:0}
-.main-panel{display:none;height:100%;width:100%}.app-shell.mobile-chat .sidebar{display:none}
-.app-shell.mobile-chat .main-panel{display:flex}
-.side-head{padding-top:calc(16px + env(safe-area-inset-top,0px))}
-.chat-header{padding:0 13px;height:68px;flex-basis:68px}
-.mobile-back{display:block;width:35px;height:38px;border:0;background:transparent;color:white;font-size:25px}
-.messages{padding:17px 13px}.send-area{padding-left:12px;padding-right:12px}
-.profile-view{padding:20px 14px}
+  .app-shell{display:block;height:100dvh;min-height:0}
+  .sidebar{height:100%;width:100%;border:0}
+  .main-panel{display:none;height:100%;width:100%}
+  .app-shell.mobile-chat .sidebar{display:none}
+  .app-shell.mobile-chat .main-panel{display:flex}
+  .side-head{padding-top:calc(16px + env(safe-area-inset-top,0px))}
+  .chat-header{padding:0 13px;height:68px;flex-basis:68px}
+  .mobile-back{
+    display:block;width:35px;height:38px;border:0;
+    background:transparent;color:white;font-size:25px
+  }
+  .messages{padding:17px 13px;gap:8px}
+  .message{max-width:84%;padding:9px 11px 6px}
+  .message-text{font-size:14px}
+  .send-area{padding-left:12px;padding-right:12px}
+  .profile-view{padding:20px 14px}
 }
 `;
 document.head.appendChild(style);
@@ -99,11 +315,13 @@ const esc = value => str(value).replace(/[&<>"']/g, c => ({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
 }[c]));
 const firstLetter = value => str(value).trim().charAt(0).toUpperCase() || "?";
+
 const avatarHTML = person => `<div class="avatar">${
   person?.avatar_url
     ? `<img src="${esc(person.avatar_url)}" alt="">`
     : esc(firstLetter(person?.display_name || person?.username))
 }</div>`;
+
 const clock = value => value
   ? new Date(value).toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})
   : "";
@@ -114,10 +332,12 @@ function notice(message, error = false) {
   node.textContent = message;
   node.className = "notice" + (error ? " error" : "");
 }
+
 function removeRealtime() {
   if (realtimeChannel) supabase.removeChannel(realtimeChannel);
   realtimeChannel = null;
 }
+
 function mobileChat(enabled) {
   $("app-shell")?.classList.toggle("mobile-chat", enabled);
 }
@@ -157,7 +377,9 @@ function renderAuth() {
 
   $("get-code").onclick = () => {
     const digits = $("phone").value.replace(/\D/g, "");
-    if (digits.length < 7) return notice("Введи корректный номер телефона.", true);
+    if (digits.length < 7)
+      return notice("Введи корректный номер телефона.", true);
+
     demoCode = String(Math.floor(100000 + Math.random() * 900000));
     $("code-area").classList.remove("hidden");
     $("demo-code").textContent = "ТЕСТОВЫЙ КОД: " + demoCode;
@@ -171,6 +393,7 @@ function renderAuth() {
     const button = $("verify");
     button.disabled = true;
     button.textContent = "Входим...";
+
     try {
       const { data, error } = await supabase.auth.signInAnonymously();
       if (error) throw error;
@@ -188,7 +411,8 @@ function renderCreateProfile() {
   app.innerHTML = `
     <section class="auth-wrap">
       <div class="auth-brand">
-        <div class="logo">W</div><h1>Werty</h1>
+        <div class="logo">W</div>
+        <h1>Werty</h1>
         <p>Твой мир. Твоё общение.</p>
       </div>
       <div class="auth-card">
@@ -207,21 +431,30 @@ function renderCreateProfile() {
 
     if (display_name.length < 2)
       return notice("Имя должно содержать хотя бы 2 символа.", true);
+
     if (!/^[a-z0-9_]{3,24}$/.test(username))
       return notice("Username: 3–24 символа, латинские буквы, цифры и _.", true);
 
     const button = $("save-profile");
     button.disabled = true;
+
     try {
       const { data: existing, error: checkError } = await supabase
-        .from("profiles").select("id")
-        .eq("username", username).neq("id", currentUser.id).maybeSingle();
+        .from("profiles")
+        .select("id")
+        .eq("username", username)
+        .neq("id", currentUser.id)
+        .maybeSingle();
+
       if (checkError) throw checkError;
       if (existing) throw new Error("Этот username уже занят.");
 
       const { error } = await supabase.from("profiles").upsert({
-        id: currentUser.id, username, display_name
+        id: currentUser.id,
+        username,
+        display_name
       }, { onConflict: "id" });
+
       if (error) throw error;
       await checkProfile();
     } catch (error) {
@@ -234,15 +467,19 @@ function renderCreateProfile() {
 async function checkProfile() {
   const { data, error } = await supabase.from("profiles")
     .select("id,username,display_name,avatar_url,created_at")
-    .eq("id", currentUser.id).maybeSingle();
+    .eq("id", currentUser.id)
+    .maybeSingle();
+
   if (error) throw error;
   if (!data || !data.username) return renderCreateProfile();
+
   currentProfile = data;
   renderApp();
 }
 
 function renderApp() {
   mobileChat(false);
+
   app.innerHTML = `
     <div class="app-shell" id="app-shell">
       <aside class="sidebar">
@@ -250,23 +487,32 @@ function renderApp() {
           <div class="brand-row">
             <div class="brand">
               <div class="brand-mark">W</div>
-              <div><div class="brand-name">Werty</div><div class="brand-sub">Твой мир общения</div></div>
+              <div>
+                <div class="brand-name">Werty</div>
+                <div class="brand-sub">Твой мир общения</div>
+              </div>
             </div>
             <button class="icon-btn" id="new-chat" title="Новый чат">＋</button>
           </div>
           <input class="search" id="search" placeholder="Поиск людей и чатов">
         </div>
+
         <div class="tabs">
           <button class="tab active" id="tab-chats">Чаты</button>
           <button class="tab" id="tab-contacts">Люди</button>
         </div>
-        <div class="side-list" id="side-list"><div class="empty">Загружаем чаты...</div></div>
+
+        <div class="side-list" id="side-list">
+          <div class="empty">Загружаем чаты...</div>
+        </div>
+
         <div class="sidebar-bottom">
           <button class="nav-btn active" id="nav-chats">Чаты</button>
           <button class="nav-btn" id="nav-contacts">Найти людей</button>
           <button class="nav-btn" id="nav-profile">Профиль</button>
         </div>
       </aside>
+
       <main class="main-panel" id="main-panel">
         <div class="welcome-panel">
           <div class="welcome-inner">
@@ -288,6 +534,7 @@ function renderApp() {
   $("search").addEventListener("input", event => {
     clearTimeout(searchTimer);
     const value = event.target.value;
+
     searchTimer = setTimeout(() => {
       if ($("app-shell")?.dataset.view === "contacts" || value.trim().length >= 2)
         searchUsers(value);
@@ -301,17 +548,20 @@ function renderApp() {
 
 function setView(view) {
   if (!$("app-shell")) return;
+
   $("app-shell").dataset.view = view;
   $("tab-chats").classList.toggle("active", view === "chats");
   $("tab-contacts").classList.toggle("active", view === "contacts");
   $("nav-chats").classList.toggle("active", view === "chats");
   $("nav-contacts").classList.toggle("active", view === "contacts");
   $("nav-profile").classList.remove("active");
+
   $("search").value = "";
   mobileChat(false);
 
   if (view === "contacts") {
-    $("side-list").innerHTML = `<div class="empty">Найди человека по username.<br>Например: werty_user</div>`;
+    $("side-list").innerHTML =
+      `<div class="empty">Найди человека по username.<br>Например: werty_user</div>`;
     $("search").placeholder = "Введи username";
     $("search").focus();
   } else {
@@ -321,22 +571,25 @@ function setView(view) {
 }
 
 function personRow(person, subtitle = "", time = "") {
-  return `<button class="person-row" data-person="${esc(person.id)}">
-    ${avatarHTML(person)}
-    <div class="person-meta">
-      <div class="person-name">${esc(person.display_name || person.username || "Пользователь")}</div>
-      <div class="person-last">${esc(subtitle || (person.username ? "@"+person.username : ""))}</div>
-    </div>
-    <div class="person-time">${esc(time)}</div>
-  </button>`;
+  return `
+    <button class="person-row" data-person="${esc(person.id)}">
+      ${avatarHTML(person)}
+      <div class="person-meta">
+        <div class="person-name">${esc(person.display_name || person.username || "Пользователь")}</div>
+        <div class="person-last">${esc(subtitle || (person.username ? "@"+person.username : ""))}</div>
+      </div>
+      <div class="person-time">${esc(time)}</div>
+    </button>`;
 }
 
 async function searchUsers(rawQuery) {
   const query = rawQuery.trim().replace(/^@/, "");
   const seq = ++searchSequence;
+
   if (query.length < 2) {
     if ($("app-shell")?.dataset.view === "contacts")
-      $("side-list").innerHTML = `<div class="empty">Введи хотя бы 2 символа для поиска.</div>`;
+      $("side-list").innerHTML =
+        `<div class="empty">Введи хотя бы 2 символа для поиска.</div>`;
     else loadChats();
     return;
   }
@@ -345,19 +598,24 @@ async function searchUsers(rawQuery) {
   $("side-list").innerHTML = `<div class="empty">Ищем людей...</div>`;
 
   try {
+    const safeQuery = query.replace(/[,%()]/g, "");
     const { data, error } = await supabase.from("profiles")
       .select("id,username,display_name,avatar_url")
-      .or(`username.ilike.${query}%,display_name.ilike.%${query}%`)
-      .neq("id", currentUser.id).limit(30);
+      .or(`username.ilike.${safeQuery}%,display_name.ilike.%${safeQuery}%`)
+      .neq("id", currentUser.id)
+      .limit(30);
+
     if (error) throw error;
     if (seq !== searchSequence || !$("side-list")) return;
 
     if (!data?.length) {
-      $("side-list").innerHTML = `<div class="empty">Никого не нашли. Проверь username.</div>`;
+      $("side-list").innerHTML =
+        `<div class="empty">Никого не нашли. Проверь username.</div>`;
       return;
     }
 
-    $("side-list").innerHTML = `<div class="section-label">Результаты поиска</div>` +
+    $("side-list").innerHTML =
+      `<div class="section-label">Результаты поиска</div>` +
       data.map(person => personRow(person, "@"+person.username)).join("");
 
     $("side-list").querySelectorAll("[data-person]").forEach(row => {
@@ -367,7 +625,8 @@ async function searchUsers(rawQuery) {
       };
     });
   } catch (error) {
-    $("side-list").innerHTML = `<div class="empty">${esc(error.message || "Ошибка поиска")}</div>`;
+    $("side-list").innerHTML =
+      `<div class="empty">${esc(error.message || "Ошибка поиска")}</div>`;
   }
 }
 
@@ -376,58 +635,82 @@ async function loadChats() {
 
   try {
     $("side-list").innerHTML = `<div class="empty">Загружаем чаты...</div>`;
+
     const { data: memberships, error: memberError } = await supabase
-      .from("conversation_members").select("conversation_id")
+      .from("conversation_members")
+      .select("conversation_id")
       .eq("user_id", currentUser.id);
+
     if (memberError) throw memberError;
 
     const ids = [...new Set((memberships || []).map(item => item.conversation_id))];
+
     if (!ids.length) {
-      $("side-list").innerHTML = `<div class="empty">Пока нет переписок.<br>Нажми ＋, чтобы найти человека.</div>`;
+      $("side-list").innerHTML =
+        `<div class="empty">Пока нет переписок.<br>Нажми ＋, чтобы найти человека.</div>`;
       return;
     }
 
     const { data: members, error: membersError } = await supabase
-      .from("conversation_members").select("conversation_id,user_id")
+      .from("conversation_members")
+      .select("conversation_id,user_id")
       .in("conversation_id", ids);
+
     if (membersError) throw membersError;
 
     const otherIds = [...new Set((members || [])
-      .filter(item => item.user_id !== currentUser.id).map(item => item.user_id))];
+      .filter(item => item.user_id !== currentUser.id)
+      .map(item => item.user_id))];
 
     if (!otherIds.length) {
-      $("side-list").innerHTML = `<div class="empty">Здесь пока нет собеседников.</div>`;
+      $("side-list").innerHTML =
+        `<div class="empty">Здесь пока нет собеседников.</div>`;
       return;
     }
 
     const { data: people, error: peopleError } = await supabase
-      .from("profiles").select("id,username,display_name,avatar_url")
+      .from("profiles")
+      .select("id,username,display_name,avatar_url")
       .in("id", otherIds);
+
     if (peopleError) throw peopleError;
 
     const { data: messages, error: messagesError } = await supabase
-      .from("messages").select("conversation_id,body,created_at,sender_id")
-      .in("conversation_id", ids).order("created_at", { ascending: false }).limit(200);
+      .from("messages")
+      .select("conversation_id,body,created_at,sender_id")
+      .in("conversation_id", ids)
+      .order("created_at", { ascending: false })
+      .limit(200);
+
     if (messagesError) throw messagesError;
 
     const chats = (people || []).map(person => {
       const conversationIds = (members || [])
         .filter(item => item.user_id === person.id)
         .map(item => item.conversation_id);
+
       const conversationId = conversationIds.find(id => ids.includes(id));
-      const last = (messages || []).find(message => message.conversation_id === conversationId);
+      const last = (messages || []).find(message =>
+        message.conversation_id === conversationId
+      );
+
       return { ...person, conversation_id: conversationId, last };
     }).filter(person => person.conversation_id)
-      .sort((a,b) => new Date(b.last?.created_at || 0) - new Date(a.last?.created_at || 0));
+      .sort((a,b) =>
+        new Date(b.last?.created_at || 0) - new Date(a.last?.created_at || 0)
+      );
 
     if (!chats.length) {
       $("side-list").innerHTML = `<div class="empty">Пока нет переписок.</div>`;
       return;
     }
 
-    $("side-list").innerHTML = `<div class="section-label">Мои чаты</div>` +
+    $("side-list").innerHTML =
+      `<div class="section-label">Мои чаты</div>` +
       chats.map(person => personRow(
-        person, person.last?.body || "@"+person.username, clock(person.last?.created_at)
+        person,
+        person.last?.body || "@"+person.username,
+        clock(person.last?.created_at)
       )).join("");
 
     $("side-list").querySelectorAll("[data-person]").forEach(row => {
@@ -438,7 +721,8 @@ async function loadChats() {
     });
   } catch (error) {
     console.error(error);
-    $("side-list").innerHTML = `<div class="empty">Не удалось загрузить чаты: ${esc(error.message)}</div>`;
+    $("side-list").innerHTML =
+      `<div class="empty">Не удалось загрузить чаты: ${esc(error.message)}</div>`;
   }
 }
 
@@ -451,8 +735,10 @@ async function openDirectChat(person) {
       "create_direct_conversation",
       { other_user_id: person.id }
     );
+
     if (error) throw error;
     if (!conversationId) throw new Error("Сервер не вернул ID переписки.");
+
     await openChat(conversationId, person);
   } catch (error) {
     console.error(error);
@@ -477,7 +763,11 @@ async function openChat(conversationId, person) {
           <div class="chat-subtitle">@${esc(person.username || "")}</div>
         </div>
       </header>
-      <div class="messages" id="messages"><div class="empty">Загружаем сообщения...</div></div>
+
+      <div class="messages" id="messages">
+        <div class="empty">Загружаем сообщения...</div>
+      </div>
+
       <form class="send-area" id="send-form">
         <input id="message-input" maxlength="4000" autocomplete="off" placeholder="Напиши сообщение...">
         <button type="submit" aria-label="Отправить">➤</button>
@@ -485,6 +775,7 @@ async function openChat(conversationId, person) {
     </section>`;
 
   $("back-chats").onclick = () => mobileChat(false);
+
   $("send-form").onsubmit = async event => {
     event.preventDefault();
     await sendMessage();
@@ -499,13 +790,14 @@ async function openChat(conversationId, person) {
       table: "messages",
       filter: "conversation_id=eq." + conversationId
     }, payload => {
-      if (payload.new?.sender_id !== currentUser.id &&
-          activeConversation === conversationId) loadMessages();
-    }).subscribe();
+      if (activeConversation === conversationId) loadMessages();
+    })
+    .subscribe();
 }
 
 async function loadMessages() {
   if (!activeConversation || !$("messages")) return;
+
   const conversationId = activeConversation;
   const seq = ++messageSequence;
 
@@ -513,44 +805,60 @@ async function loadMessages() {
     const { data, error } = await supabase.from("messages")
       .select("id,conversation_id,sender_id,body,created_at")
       .eq("conversation_id", conversationId)
-      .order("created_at", { ascending: true }).limit(200);
+      .order("created_at", { ascending: true })
+      .limit(200);
+
     if (error) throw error;
 
-    if (seq !== messageSequence || activeConversation !== conversationId || !$("messages")) return;
+    if (
+      seq !== messageSequence ||
+      activeConversation !== conversationId ||
+      !$("messages")
+    ) return;
+
     const box = $("messages");
 
     if (!data?.length) {
-      box.innerHTML = `<div class="empty">Это начало вашей переписки. Напиши первое сообщение.</div>`;
+      box.innerHTML =
+        `<div class="empty">Это начало вашей переписки. Напиши первое сообщение.</div>`;
       return;
     }
 
     box.innerHTML = data.map(message => `
       <div class="message${message.sender_id === currentUser.id ? " mine" : ""}">
-        ${esc(message.body)}
+        <div class="message-text">${esc(message.body)}</div>
         <div class="message-time">${esc(clock(message.created_at))}</div>
-      </div>`).join("");
+      </div>
+    `).join("");
+
     box.scrollTop = box.scrollHeight;
   } catch (error) {
-    if ($("messages"))
-      $("messages").innerHTML = `<div class="empty">Не удалось загрузить сообщения: ${esc(error.message)}</div>`;
+    if ($("messages")) {
+      $("messages").innerHTML =
+        `<div class="empty">Не удалось загрузить сообщения: ${esc(error.message)}</div>`;
+    }
   }
 }
 
 async function sendMessage() {
   const input = $("message-input");
   if (!input || !activeConversation) return;
+
   const body = input.value.trim();
   if (!body) return;
 
+  const conversationId = activeConversation;
   const button = $("send-form")?.querySelector("button");
+
   if (button) button.disabled = true;
 
   try {
     const { error } = await supabase.from("messages").insert({
-      conversation_id: activeConversation,
+      conversation_id: conversationId,
       sender_id: currentUser.id,
       body
     });
+
     if (error) throw error;
 
     input.value = "";
@@ -565,6 +873,7 @@ async function sendMessage() {
 
 function renderProfileView() {
   if (!$("main-panel")) return;
+
   $("nav-profile").classList.add("active");
   $("nav-chats").classList.remove("active");
   $("nav-contacts").classList.remove("active");
@@ -587,15 +896,20 @@ function renderProfileView() {
   $("edit-profile").onclick = async () => {
     const name = prompt("Как тебя показывать?", currentProfile.display_name);
     if (name === null) return;
+
     const clean = name.trim();
-    if (clean.length < 2) return alert("Имя должно содержать хотя бы 2 символа.");
+    if (clean.length < 2)
+      return alert("Имя должно содержать хотя бы 2 символа.");
 
     try {
       const { data, error } = await supabase.from("profiles")
         .update({ display_name: clean })
         .eq("id", currentUser.id)
-        .select("id,username,display_name,avatar_url,created_at").single();
+        .select("id,username,display_name,avatar_url,created_at")
+        .single();
+
       if (error) throw error;
+
       currentProfile = data;
       renderProfileView();
     } catch (error) {
@@ -608,9 +922,11 @@ function renderProfileView() {
 
 async function logout() {
   removeRealtime();
+
   try {
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
+
     currentUser = null;
     currentProfile = null;
     activeConversation = null;
@@ -622,22 +938,28 @@ async function logout() {
 
 async function start() {
   renderLoading();
+
   try {
     const { data, error } = await supabase.auth.getSession();
     if (error) throw error;
+
     if (!data.session) return renderAuth();
+
     currentUser = data.session.user;
     await checkProfile();
   } catch (error) {
     console.error(error);
+
     app.innerHTML = `
       <div class="auth-wrap">
         <div class="auth-card">
           <h2>Не удалось запустить Werty</h2>
           <p class="muted">${esc(error.message || error)}</p>
-          <button class="primary" onclick="location.reload()">Перезагрузить</button>
+          <button class="primary" id="reload-app">Перезагрузить</button>
         </div>
       </div>`;
+
+    $("reload-app").onclick = () => location.reload();
   }
 }
 
