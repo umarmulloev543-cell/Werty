@@ -197,7 +197,14 @@ button{cursor:pointer}
 .welcome-panel h2{font-size:27px;margin:0 0 9px}
 .welcome-panel p{color:var(--muted);line-height:1.6;margin:0}
 
-.chat-view{height:100%;min-height:0;display:flex;flex-direction:column}
+.chat-view{
+  height:100%;
+  min-height:0;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden
+}
 .chat-header{
   height:76px;flex:0 0 76px;border-bottom:1px solid var(--line);
   display:flex;align-items:center;gap:12px;padding:0 22px;
@@ -208,59 +215,78 @@ button{cursor:pointer}
 .chat-subtitle{font-size:12px;color:var(--muted);margin-top:4px}
 .mobile-back{display:none}
 
-/* Исправленное оформление сообщений */
+/* Исправленные сообщения */
 .messages{
-  flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
-  padding:22px;display:flex;flex-direction:column;
-  align-items:stretch;gap:9px;
+  flex:1 1 auto;
+  min-height:0;
+  min-width:0;
+  width:100%;
+  overflow-y:auto;
+  overflow-x:hidden;
+  padding:16px 13px;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:8px;
   scroll-behavior:smooth;
-  overscroll-behavior:contain
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch
 }
 .message{
-  display:block;
-  width:fit-content;
-  min-width:48px;
-  max-width:min(78%,560px);
-  padding:9px 12px 6px;
-  border-radius:17px;
-  background:#241d34;
+  display:flex;
+  flex-direction:column;
+  flex:0 0 auto;
   align-self:flex-start;
-  overflow:hidden;
+  width:auto;
+  min-width:0;
+  max-width:min(84%,560px);
+  padding:8px 11px 6px;
+  border-radius:16px 16px 16px 5px;
+  background:#241d34;
+  color:#f5f2ff;
+  overflow:visible;
+  white-space:normal;
   overflow-wrap:anywhere;
   word-break:break-word;
-  white-space:normal;
+  box-sizing:border-box;
   line-height:1.4;
   box-shadow:0 2px 8px #0002
 }
 .message.mine{
   align-self:flex-end;
   background:linear-gradient(130deg,#7545d1,#5b2ab1);
-  border-bottom-right-radius:5px
+  border-radius:16px 16px 5px 16px
 }
-.message:not(.mine){border-bottom-left-radius:5px}
 .message-text{
   display:block;
-  white-space:pre-wrap;
-  overflow-wrap:anywhere;
-  word-break:break-word;
+  width:100%;
+  min-width:0;
+  max-width:100%;
   font-size:14px;
   line-height:1.45;
+  white-space:pre-wrap;
+  overflow:visible;
+  overflow-wrap:anywhere;
+  word-break:break-word;
   text-align:left
 }
 .message-time{
   display:block;
-  width:100%;
-  text-align:right;
+  align-self:flex-end;
+  flex:0 0 auto;
+  width:auto;
+  max-width:100%;
+  margin-top:3px;
   font-size:10px;
-  line-height:1;
+  line-height:1.2;
   color:#cbbce5;
-  margin-top:5px;
   white-space:nowrap;
   opacity:.85
 }
 .message.mine .message-time{color:#e5d8ff}
 
 .send-area{
+  flex:0 0 auto;
   display:flex;gap:10px;padding:13px 20px calc(13px + var(--safe));
   border-top:1px solid var(--line);background:#100d19
 }
@@ -291,7 +317,7 @@ button{cursor:pointer}
 @media(max-width:720px){
   .app-shell{display:block;height:100dvh;min-height:0}
   .sidebar{height:100%;width:100%;border:0}
-  .main-panel{display:none;height:100%;width:100%}
+  .main-panel{display:none;height:100%;width:100%;min-height:0}
   .app-shell.mobile-chat .sidebar{display:none}
   .app-shell.mobile-chat .main-panel{display:flex}
   .side-head{padding-top:calc(16px + env(safe-area-inset-top,0px))}
@@ -300,8 +326,15 @@ button{cursor:pointer}
     display:block;width:35px;height:38px;border:0;
     background:transparent;color:white;font-size:25px
   }
-  .messages{padding:17px 13px;gap:8px}
-  .message{max-width:84%;padding:9px 11px 6px}
+  .messages{
+    min-height:0;
+    padding:14px 12px;
+    gap:8px
+  }
+  .message{
+    max-width:84%;
+    padding:8px 10px 6px
+  }
   .message-text{font-size:14px}
   .send-area{padding-left:12px;padding-right:12px}
   .profile-view{padding:20px 14px}
