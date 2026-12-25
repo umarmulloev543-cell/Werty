@@ -231,13 +231,29 @@ button{cursor:pointer}
   scroll-behavior:smooth;
   overscroll-behavior:contain;
   -webkit-overflow-scrolling:touch
-}
-.message{
+}.messages{
+  flex:1 1 auto;
+  min-height:0;
+  min-width:0;
+  width:100%;
+  overflow-y:auto;
+  overflow-x:hidden;
+  padding:16px 13px;
   display:flex;
   flex-direction:column;
+  align-items:flex-start;
+  gap:8px;
+  scroll-behavior:smooth;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch
+}
+
+.message{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
   flex:0 0 auto;
   align-self:flex-start;
-  width:auto;
+  width:max-content;
   min-width:0;
   max-width:min(84%,560px);
   padding:8px 11px 6px;
@@ -245,37 +261,32 @@ button{cursor:pointer}
   background:#241d34;
   color:#f5f2ff;
   overflow:visible;
-  white-space:normal;
   overflow-wrap:anywhere;
   word-break:break-word;
   box-sizing:border-box;
   line-height:1.4;
   box-shadow:0 2px 8px #0002
 }
+
 .message.mine{
   align-self:flex-end;
   background:linear-gradient(130deg,#7545d1,#5b2ab1);
   border-radius:16px 16px 5px 16px
 }
+
 .message-text{
   display:block;
-  width:100%;
   min-width:0;
-  max-width:100%;
   font-size:14px;
   line-height:1.45;
   white-space:pre-wrap;
-  overflow:visible;
   overflow-wrap:anywhere;
   word-break:break-word;
   text-align:left
 }
+
 .message-time{
-  display:block;
-  align-self:flex-end;
-  flex:0 0 auto;
-  width:auto;
-  max-width:100%;
+  justify-self:end;
   margin-top:3px;
   font-size:10px;
   line-height:1.2;
@@ -283,7 +294,11 @@ button{cursor:pointer}
   white-space:nowrap;
   opacity:.85
 }
-.message.mine .message-time{color:#e5d8ff}
+
+.message.mine .message-time{
+  color:#e5d8ff
+}
+.
 
 .send-area{
   flex:0 0 auto;
