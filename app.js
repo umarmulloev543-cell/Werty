@@ -1,4 +1,3 @@
-
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
 
 const SUPABASE_URL = "https://pedosyqqzobxxjkeoigg.supabase.co";
@@ -19,6 +18,7 @@ let demoCode = "";
 
 let voiceRecorder = null;
 let voiceStream = null;
+let voiceStreamPromise = null;
 let voiceChunks = [];
 let voiceStartedAt = 0;
 let voiceBlob = null;
@@ -27,7 +27,7 @@ let voiceDuration = 0;
 let voiceTargetConversation = null;
 let discardRecording = false;
 
-const APP_VERSION = "1.1.0";
+const APP_VERSION = "1.2.0";
 
 if (!app) throw new Error("Не найден элемент #app");
 
@@ -53,41 +53,35 @@ body{min-height:100dvh}
 button,input{font:inherit}
 button{cursor:pointer}
 #app{min-height:100dvh}
-
 .loading,.auth-wrap{
-  min-height:100svh;display:flex;
-  align-items:center;justify-content:center;
-  padding:28px 20px calc(28px + var(--safe))
+  min-height:100svh;display:flex;align-items:center;
+  justify-content:center;padding:28px 20px calc(28px + var(--safe))
 }
 .loading{flex-direction:column;text-align:center}
 .logo{
   width:76px;height:76px;border-radius:25px;
   background:linear-gradient(145deg,#a78bfa,#6d28d9);
   display:grid;place-items:center;font-size:43px;
-  font-weight:850;box-shadow:0 15px 50px #7c3aed55;
-  margin-bottom:16px
+  font-weight:850;box-shadow:0 15px 50px #7c3aed55;margin-bottom:16px
 }
 .loading h1,.auth-brand h1{
-  font-size:35px;line-height:1.05;
-  letter-spacing:-1.5px;margin:0;font-weight:850
+  font-size:35px;line-height:1.05;letter-spacing:-1.5px;
+  margin:0;font-weight:850
 }
-.loading p,.auth-brand p{
-  margin:8px 0 0;color:#b9a9d8;font-size:14px
-}
+.loading p,.auth-brand p{margin:8px 0 0;color:#b9a9d8;font-size:14px}
 .auth-wrap{flex-direction:column;gap:24px}
 .auth-brand{display:flex;flex-direction:column;align-items:center;text-align:center}
 .auth-card{
-  width:min(100%,410px);
-  background:linear-gradient(160deg,#1b1630,#12101c);
-  border:1px solid var(--line);border-radius:25px;
-  padding:25px;box-shadow:0 20px 70px #0006
+  width:min(100%,410px);background:linear-gradient(160deg,#1b1630,#12101c);
+  border:1px solid var(--line);border-radius:25px;padding:25px;
+  box-shadow:0 20px 70px #0006
 }
 .auth-card h2{margin:0 0 8px;font-size:22px}
 .muted{color:var(--muted);font-size:13px;line-height:1.5}
 .field{
   display:block;width:100%;height:51px;border-radius:14px;
-  border:1px solid #403455;background:#100d19;
-  color:white;padding:0 15px;outline:none;margin-top:12px
+  border:1px solid #403455;background:#100d19;color:white;
+  padding:0 15px;outline:none;margin-top:12px
 }
 .field:focus,.search:focus{
   border-color:var(--purple);box-shadow:0 0 0 3px #8b5cf622
@@ -117,8 +111,7 @@ button{cursor:pointer}
   background:var(--bg);overflow:hidden
 }
 .sidebar{
-  min-width:0;background:#100d19;
-  border-right:1px solid var(--line);
+  min-width:0;background:#100d19;border-right:1px solid var(--line);
   display:flex;flex-direction:column
 }
 .side-head{padding:21px 19px 14px}
@@ -148,8 +141,8 @@ button{cursor:pointer}
 .tab.active{background:#2b2042;color:#d8c8ff}
 .side-list{overflow:auto;flex:1;padding:3px 9px 12px}
 .section-label{
-  padding:10px;color:#8f84a2;font-size:11px;
-  font-weight:800;text-transform:uppercase;letter-spacing:1px
+  padding:10px;color:#8f84a2;font-size:11px;font-weight:800;
+  text-transform:uppercase;letter-spacing:1px
 }
 .person-row{
   width:100%;display:flex;align-items:center;gap:12px;
@@ -159,8 +152,7 @@ button{cursor:pointer}
 .person-row:hover{background:#211a32}
 .avatar{
   width:47px;height:47px;flex:0 0 47px;border-radius:50%;
-  display:grid;place-items:center;
-  background:linear-gradient(145deg,#8b5cf6,#4c1d95);
+  display:grid;place-items:center;background:linear-gradient(145deg,#8b5cf6,#4c1d95);
   font-size:18px;font-weight:800;overflow:hidden
 }
 .avatar img{width:100%;height:100%;object-fit:cover}
@@ -187,7 +179,6 @@ button{cursor:pointer}
   padding:3px 12px calc(10px + var(--safe));
   text-align:center;color:#82758f;font-size:11px
 }
-
 .main-panel{
   min-width:0;min-height:0;display:flex;flex-direction:column;
   background:radial-gradient(ellipse at 50% 0%,#211735 0%,#100d19 55%)
@@ -200,12 +191,11 @@ button{cursor:pointer}
 .welcome-logo{
   width:88px;height:88px;border-radius:29px;margin:0 auto 20px;
   background:linear-gradient(145deg,#a78bfa,#6d28d9);
-  display:grid;place-items:center;font-size:48px;
-  font-weight:900;box-shadow:0 15px 55px #7c3aed44
+  display:grid;place-items:center;font-size:48px;font-weight:900;
+  box-shadow:0 15px 55px #7c3aed44
 }
 .welcome-panel h2{font-size:27px;margin:0 0 9px}
 .welcome-panel p{color:var(--muted);line-height:1.6;margin:0}
-
 .chat-view{
   height:100%;min-height:0;min-width:0;
   display:flex;flex-direction:column;overflow:hidden
@@ -226,50 +216,66 @@ button{cursor:pointer}
 /* Сообщения */
 .messages{
   flex:1 1 auto;min-height:0;min-width:0;width:100%;
-  overflow-y:auto;overflow-x:hidden;
-  padding:16px 13px;display:flex;flex-direction:column;
-  align-items:flex-start;gap:8px;
-  scroll-behavior:smooth;overscroll-behavior:contain;
+  overflow-y:auto;overflow-x:hidden;padding:16px 13px;
+  display:flex;flex-direction:column;align-items:flex-start;
+  gap:8px;scroll-behavior:smooth;overscroll-behavior:contain;
   -webkit-overflow-scrolling:touch
 }
 .message{
   display:grid;grid-template-columns:minmax(0,1fr);
-  flex:0 0 auto;align-self:flex-start;
-  width:max-content;min-width:0;
-  max-width:min(84%,560px);
-  padding:8px 11px 6px;
-  border-radius:16px 16px 16px 5px;
-  background:#241d34;color:#f5f2ff;
-  overflow:visible;overflow-wrap:anywhere;
-  word-break:break-word;box-sizing:border-box;
-  line-height:1.4;box-shadow:0 2px 8px #0002
+  flex:0 0 auto;align-self:flex-start;width:max-content;
+  min-width:0;max-width:min(84%,560px);
+  padding:8px 11px 6px;border-radius:16px 16px 16px 5px;
+  background:#241d34;color:#f5f2ff;overflow:visible;
+  overflow-wrap:anywhere;word-break:break-word;
+  box-sizing:border-box;line-height:1.4;box-shadow:0 2px 8px #0002
 }
 .message.mine{
-  align-self:flex-end;
-  background:linear-gradient(130deg,#7545d1,#5b2ab1);
+  align-self:flex-end;background:linear-gradient(130deg,#7545d1,#5b2ab1);
   border-radius:16px 16px 5px 16px
 }
 .message-text{
-  display:block;min-width:0;font-size:14px;
-  line-height:1.45;white-space:pre-wrap;
-  overflow-wrap:anywhere;word-break:break-word;text-align:left
+  display:block;min-width:0;font-size:14px;line-height:1.45;
+  white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;text-align:left
 }
 .message-time{
-  justify-self:end;margin-top:3px;font-size:10px;
-  line-height:1.2;color:#cbbce5;white-space:nowrap;opacity:.85
+  justify-self:end;margin-top:3px;font-size:10px;line-height:1.2;
+  color:#cbbce5;white-space:nowrap;opacity:.85
 }
 .message.mine .message-time{color:#e5d8ff}
 
-/* Голосовые сообщения */
-.voice-audio{
-  display:block;width:min(260px,65vw);
-  height:42px;max-width:100%;
-  margin:3px 0
+/* Новый голосовой плеер */
+.voice-player{
+  display:flex;align-items:center;gap:11px;
+  width:min(285px,68vw);min-width:0;padding:5px 1px
 }
-.voice-label{
-  font-size:12px;font-weight:700;margin-bottom:5px;
-  color:#e7dcff
+.voice-play{
+  width:43px;height:43px;flex:0 0 43px;border:0;
+  border-radius:50%;background:#a78bfa;color:#211333;
+  font-size:17px;font-weight:900;display:grid;place-items:center;
+  box-shadow:0 4px 15px #0003
 }
+.message.mine .voice-play{background:#eee3ff}
+.voice-player-body{min-width:0;flex:1}
+.voice-wave{
+  height:35px;display:flex;align-items:center;
+  justify-content:space-between;gap:2px;cursor:pointer;
+  touch-action:pan-y;padding:3px 0
+}
+.voice-bar{
+  flex:1;min-width:2px;max-width:5px;border-radius:5px;
+  height:var(--h);background:#8c7caa;opacity:.85
+}
+.voice-bar.played{background:#c4a5ff;opacity:1}
+.message.mine .voice-bar{background:#bca2e8}
+.message.mine .voice-bar.played{background:#fff}
+.voice-player-bottom{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:8px;margin-top:3px;font-size:10px;color:#c5b6dd
+}
+.message.mine .voice-player-bottom{color:#eee2ff}
+.voice-hidden-audio{display:none}
+.voice-label{font-size:11px;color:#d9c9ff;margin-bottom:4px}
 .voice-error{font-size:12px;color:#ffc2d0}
 .send-area{
   flex:0 0 auto;display:flex;gap:9px;align-items:center;
@@ -296,15 +302,13 @@ button{cursor:pointer}
   background:#a82d50!important;border-color:#e35b7e!important;
   animation:voicePulse 1.2s infinite
 }
-@keyframes voicePulse{
-  50%{box-shadow:0 0 0 6px #e35b7e22}
-}
+@keyframes voicePulse{50%{box-shadow:0 0 0 6px #e35b7e22}}
 .voice-preview{
   display:flex;flex-direction:column;gap:9px;
   padding:12px 15px;border-top:1px solid var(--line);
   background:#171224
 }
-.voice-preview audio{width:100%;height:40px}
+.voice-preview .voice-player{width:100%;max-width:420px}
 .voice-preview-actions{display:flex;gap:9px}
 .voice-preview-actions button{
   flex:1;min-height:42px;border:0;border-radius:12px;
@@ -315,112 +319,80 @@ button{cursor:pointer}
 }
 .recording-status{
   color:#ff9ab3;font-size:12px;font-weight:700;
-  padding:0 3px;white-space:nowrap
+  padding:0 13px 5px;white-space:nowrap
 }
-.empty{
-  padding:25px 14px;text-align:center;
-  color:var(--muted);font-size:13px;line-height:1.5
-}
+.empty{padding:25px 14px;text-align:center;color:var(--muted);font-size:13px;line-height:1.5}
 
-/* Новый профиль */
+/* Профиль */
 .profile-view{
   width:100%;max-width:680px;margin:0 auto;
-  padding:22px 22px 35px;overflow-y:auto;
-  min-height:0
+  padding:22px 22px 35px;overflow-y:auto;min-height:0
 }
-.profile-topbar{
-  display:flex;align-items:center;gap:13px;
-  margin-bottom:22px
-}
+.profile-topbar{display:flex;align-items:center;gap:13px;margin-bottom:22px}
 .profile-back{
   width:42px;height:42px;border-radius:13px;
-  border:1px solid #403455;background:#211a32;
-  color:white;font-size:23px
+  border:1px solid #403455;background:#211a32;color:white;font-size:23px
 }
 .profile-top-title{font-size:20px;font-weight:800}
 .profile-hero{
   position:relative;overflow:hidden;
   background:linear-gradient(145deg,#30204e,#191426 70%);
   border:1px solid #493765;border-radius:25px;
-  padding:27px 20px;text-align:center;
-  box-shadow:0 15px 45px #0003
+  padding:27px 20px;text-align:center;box-shadow:0 15px 45px #0003
 }
 .profile-hero:before{
   content:"";position:absolute;width:190px;height:190px;
-  border-radius:50%;background:#8b5cf622;
-  top:-110px;right:-50px
+  border-radius:50%;background:#8b5cf622;top:-110px;right:-50px
 }
 .profile-avatar-wrap{position:relative;width:94px;margin:0 auto 14px}
 .profile-avatar{
   width:94px;height:94px;flex-basis:94px;
-  border:4px solid #ffffff20;font-size:34px;
-  box-shadow:0 8px 25px #0005
+  border:4px solid #ffffff20;font-size:34px;box-shadow:0 8px 25px #0005
 }
 .profile-hero h2{
-  position:relative;margin:0;font-size:23px;
-  font-weight:850;overflow-wrap:anywhere
+  position:relative;margin:0;font-size:23px;font-weight:850;overflow-wrap:anywhere
 }
-.profile-username{
-  position:relative;margin-top:6px;
-  color:#c2b2df;font-size:14px
-}
+.profile-username{position:relative;margin-top:6px;color:#c2b2df;font-size:14px}
 .profile-status{
-  position:relative;display:inline-flex;align-items:center;
-  gap:7px;margin-top:15px;padding:7px 12px;
-  border-radius:30px;background:#1c3b302b;
-  border:1px solid #55bd8b55;color:#9be0b9;font-size:11px
+  position:relative;display:inline-flex;align-items:center;gap:7px;
+  margin-top:15px;padding:7px 12px;border-radius:30px;
+  background:#1c3b302b;border:1px solid #55bd8b55;color:#9be0b9;font-size:11px
 }
 .status-dot{width:7px;height:7px;border-radius:50%;background:#58cf91}
-.profile-actions-grid{
-  display:grid;grid-template-columns:1fr 1fr;
-  gap:10px;margin-top:15px
-}
+.profile-actions-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px}
 .profile-action{
-  min-height:48px;border:1px solid #493765;
-  border-radius:14px;background:#211a32;
-  color:#eee5ff;font-size:13px;font-weight:700;
-  padding:10px
+  min-height:48px;border:1px solid #493765;border-radius:14px;
+  background:#211a32;color:#eee5ff;font-size:13px;font-weight:700;padding:10px
 }
 .profile-action.primary-action{
-  background:linear-gradient(110deg,#8b5cf6,#6d28d9);
-  border:0
+  background:linear-gradient(110deg,#8b5cf6,#6d28d9);border:0
 }
 .profile-section-title{
-  margin:23px 4px 10px;color:#9b8eae;
-  font-size:11px;font-weight:800;
-  text-transform:uppercase;letter-spacing:1px
+  margin:23px 4px 10px;color:#9b8eae;font-size:11px;
+  font-weight:800;text-transform:uppercase;letter-spacing:1px
 }
 .profile-info-card{
-  border:1px solid var(--line);border-radius:18px;
-  background:#191426;overflow:hidden
+  border:1px solid var(--line);border-radius:18px;background:#191426;overflow:hidden
 }
 .profile-info-row{
-  display:flex;align-items:center;gap:13px;
-  padding:15px;border-bottom:1px solid #302744
+  display:flex;align-items:center;gap:13px;padding:15px;
+  border-bottom:1px solid #302744
 }
 .profile-info-row:last-child{border-bottom:0}
 .profile-info-icon{
-  width:39px;height:39px;flex:0 0 39px;
-  border-radius:12px;background:#2b2042;
-  display:grid;place-items:center;font-size:17px
+  width:39px;height:39px;flex:0 0 39px;border-radius:12px;
+  background:#2b2042;display:grid;place-items:center;font-size:17px
 }
 .profile-info-meta{min-width:0;flex:1}
 .profile-info-label{font-size:11px;color:#a99bbf}
-.profile-info-value{
-  margin-top:4px;font-size:14px;font-weight:650;
-  overflow-wrap:anywhere
-}
+.profile-info-value{margin-top:4px;font-size:14px;font-weight:650;overflow-wrap:anywhere}
 .profile-info-side{font-size:12px;color:#bca5ed}
 .profile-danger{
   width:100%;min-height:48px;margin-top:18px;
   border:1px solid #71344a;border-radius:14px;
-  background:#351c2a;color:#ffb8ca;
-  font-weight:750;font-size:14px
+  background:#351c2a;color:#ffb8ca;font-weight:750;font-size:14px
 }
-.profile-version{
-  margin-top:17px;text-align:center;
-  color:#82758f;font-size:11px
-}
+.profile-version{margin-top:17px;text-align:center;color:#82758f;font-size:11px}
 
 @media(max-width:720px){
   .app-shell{display:block;height:100dvh;min-height:0}
@@ -436,7 +408,7 @@ button{cursor:pointer}
   .message-text{font-size:14px}
   .send-area{padding-left:12px;padding-right:12px;gap:7px}
   .send-area input{padding:0 11px;font-size:14px}
-  .voice-audio{width:min(245px,65vw)}
+  .voice-player{width:min(270px,68vw)}
   .profile-view{
     padding:calc(13px + env(safe-area-inset-top,0px)) 14px
       calc(25px + var(--safe))
@@ -503,13 +475,50 @@ function renderLoading() {
     </div>`;
 }
 
-/* Голосовые сообщения */
+/* Микрофон: один поток на всё время работы приложения */
+
+async function getVoiceStream() {
+  if (
+    voiceStream &&
+    voiceStream.active &&
+    voiceStream.getAudioTracks().some(track => track.readyState === "live")
+  ) {
+    return voiceStream;
+  }
+
+  if (voiceStreamPromise) return voiceStreamPromise;
+
+  voiceStreamPromise = navigator.mediaDevices.getUserMedia({audio:true})
+    .then(stream => {
+      voiceStream = stream;
+
+      stream.getAudioTracks().forEach(track => {
+        track.enabled = false;
+        track.addEventListener("ended", () => {
+          if (voiceStream === stream) {
+            voiceStream = null;
+            voiceStreamPromise = null;
+          }
+        });
+      });
+
+      return stream;
+    })
+    .catch(error => {
+      voiceStream = null;
+      voiceStreamPromise = null;
+      throw error;
+    });
+
+  return voiceStreamPromise;
+}
 
 function stopVoiceStream() {
   if (voiceStream) {
     voiceStream.getTracks().forEach(track => track.stop());
-    voiceStream = null;
   }
+  voiceStream = null;
+  voiceStreamPromise = null;
 }
 
 function clearVoicePreview() {
@@ -530,11 +539,16 @@ function resetVoiceState() {
     try { voiceRecorder.stop(); } catch {}
   }
 
-  stopVoiceStream();
   voiceRecorder = null;
   voiceChunks = [];
   voiceStartedAt = 0;
   clearVoicePreview();
+
+  if (voiceStream) {
+    voiceStream.getAudioTracks().forEach(track => {
+      if (track.readyState === "live") track.enabled = false;
+    });
+  }
 
   const mic = $("voice-record");
   if (mic) {
@@ -548,7 +562,7 @@ function resetVoiceState() {
 }
 
 function formatDuration(seconds) {
-  const value = Math.max(0, Number(seconds) || 0);
+  const value = Math.max(0, Math.floor(Number(seconds) || 0));
   const minutes = Math.floor(value / 60);
   const rest = value % 60;
   return `${minutes}:${String(rest).padStart(2,"0")}`;
@@ -590,14 +604,15 @@ async function startVoiceRecording() {
     discardRecording = false;
 
     const conversationAtStart = activeConversation;
-    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    const stream = await getVoiceStream();
 
     if (activeConversation !== conversationAtStart) {
-      stream.getTracks().forEach(track => track.stop());
+      stream.getAudioTracks().forEach(track => track.enabled = false);
       return;
     }
 
-    voiceStream = stream;
+    stream.getAudioTracks().forEach(track => track.enabled = true);
+
     voiceChunks = [];
     voiceStartedAt = Date.now();
     voiceTargetConversation = conversationAtStart;
@@ -620,7 +635,9 @@ async function startVoiceRecording() {
     };
 
     voiceRecorder.onstop = () => {
-      stopVoiceStream();
+      stream.getAudioTracks().forEach(track => {
+        if (track.readyState === "live") track.enabled = false;
+      });
 
       if (discardRecording) {
         voiceChunks = [];
@@ -662,7 +679,11 @@ async function startVoiceRecording() {
     if (status) status.textContent = "Идёт запись… нажми ■ для остановки";
   } catch (error) {
     console.error(error);
-    stopVoiceStream();
+
+    if (voiceStream) {
+      voiceStream.getAudioTracks().forEach(track => track.enabled = false);
+    }
+
     voiceRecorder = null;
 
     if (mic) {
@@ -672,7 +693,7 @@ async function startVoiceRecording() {
     }
 
     alert(
-      error.name === "NotAllowedError"
+      error.name === "NotAllowedError" || error.name === "PermissionDeniedError"
         ? "Нет доступа к микрофону. Разреши микрофон для Safari в настройках iPhone."
         : "Не удалось начать запись: " + (error.message || error)
     );
@@ -691,6 +712,125 @@ function stopVoiceRecording() {
   }
 }
 
+/* Кастомный голосовой плеер */
+
+function voicePlayerHTML(id,url,duration) {
+  const bars = Array.from({length: thirtyBars()},(_,index) => {
+    const height = 20 + ((index * 17 + 13) % 70);
+    return `<span class="voice-bar" style="--h:${height}%"></span>`;
+  }).join("");
+
+  return `
+    <div class="voice-player" data-voice-player="${esc(id)}">
+      <button class="voice-play" type="button" aria-label="Воспроизвести">▶</button>
+      <div class="voice-player-body">
+        <div class="voice-wave" role="slider" tabindex="0"
+          aria-label="Перемотка голосового сообщения">
+          ${bars}
+        </div>
+        <div class="voice-player-bottom">
+          <span class="voice-current">0:00</span>
+          <span class="voice-total">${formatDuration(duration)}</span>
+        </div>
+      </div>
+      <audio class="voice-hidden-audio" preload="none" playsinline
+        src="${esc(url)}"></audio>
+    </div>`;
+}
+
+function thirtyBars() {
+  return 30;
+}
+
+function bindVoicePlayers(container) {
+  if (!container) return;
+
+  container.querySelectorAll("[data-voice-player]").forEach(player => {
+    if (player.dataset.bound === "1") return;
+    player.dataset.bound = "1";
+
+    const audio = player.querySelector("audio");
+    const button = player.querySelector(".voice-play");
+    const wave = player.querySelector(".voice-wave");
+    const current = player.querySelector(".voice-current");
+    const total = player.querySelector(".voice-total");
+    const bars = [...player.querySelectorAll(".voice-bar")];
+
+    if (!audio || !button || !wave) return;
+
+    const update = () => {
+      const duration = Number.isFinite(audio.duration) ? audio.duration : 0;
+      const progress = duration > 0 ? audio.currentTime / duration : 0;
+      const played = Math.floor(progress * bars.length);
+
+      bars.forEach((bar,index) => {
+        bar.classList.toggle("played",index < played);
+      });
+
+      current.textContent = formatDuration(audio.currentTime);
+      if (duration > 0) total.textContent = formatDuration(duration);
+
+      button.textContent = audio.paused ? "▶" : "Ⅱ";
+    };
+
+    button.addEventListener("click",async () => {
+      if (audio.paused) {
+        document.querySelectorAll(".voice-hidden-audio").forEach(other => {
+          if (other !== audio) {
+            other.pause();
+            other.currentTime = 0;
+          }
+        });
+
+        try {
+          await audio.play();
+        } catch (error) {
+          console.error("Audio playback:",error);
+          alert("Не удалось воспроизвести голосовое сообщение.");
+        }
+      } else {
+        audio.pause();
+      }
+      update();
+    });
+
+    audio.addEventListener("timeupdate",update);
+    audio.addEventListener("loadedmetadata",update);
+    audio.addEventListener("durationchange",update);
+    audio.addEventListener("play",update);
+    audio.addEventListener("pause",update);
+    audio.addEventListener("ended",() => {
+      audio.currentTime = 0;
+      update();
+    });
+
+    const seek = event => {
+      if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+      const rect = wave.getBoundingClientRect();
+      const position = Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width));
+      audio.currentTime = position * audio.duration;
+      update();
+    };
+
+    wave.addEventListener("click",seek);
+
+    wave.addEventListener("keydown",event => {
+      if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+
+      if (event.key === "ArrowRight") {
+        event.preventDefault();
+        audio.currentTime = Math.min(audio.duration,audio.currentTime+5);
+      } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        audio.currentTime = Math.max(0,audio.currentTime-5);
+      }
+      update();
+    });
+
+    update();
+  });
+}
+
 function showVoicePreview() {
   $("voice-preview")?.remove();
 
@@ -701,20 +841,18 @@ function showVoicePreview() {
   voicePreviewUrl = URL.createObjectURL(voiceBlob);
 
   preview.innerHTML = `
-    <div class="voice-label">
-      🎙️ Голосовое сообщение · ${formatDuration(voiceDuration)}
-    </div>
-    <audio controls playsinline src="${esc(voicePreviewUrl)}"></audio>
+    <div class="voice-label">🎙️ Голосовое сообщение · ${formatDuration(voiceDuration)}</div>
+    ${voicePlayerHTML("preview-"+Date.now(),voicePreviewUrl,voiceDuration)}
     <div class="voice-preview-actions">
       <button type="button" id="cancel-voice">Отмена</button>
-      <button type="button" class="voice-send" id="send-voice">
-        Отправить
-      </button>
+      <button type="button" class="voice-send" id="send-voice">Отправить</button>
     </div>`;
 
   const chat = document.querySelector(".chat-view");
   const form = $("send-form");
   if (chat && form) chat.insertBefore(preview,form);
+
+  bindVoicePlayers(preview);
 
   $("cancel-voice").onclick = () => {
     clearVoicePreview();
@@ -765,7 +903,7 @@ async function sendVoiceMessage() {
   let uploaded = false;
 
   try {
-    const {error: uploadError} = await supabase.storage
+    const {error:uploadError} = await supabase.storage
       .from("voice-messages")
       .upload(path,blob,{
         contentType:mime,
@@ -775,7 +913,7 @@ async function sendVoiceMessage() {
     if (uploadError) throw uploadError;
     uploaded = true;
 
-    const {error: insertError} = await supabase.from("messages").insert({
+    const {error:insertError} = await supabase.from("messages").insert({
       conversation_id:conversationId,
       sender_id:currentUser.id,
       body:"",
@@ -817,6 +955,7 @@ async function getVoiceUrl(path) {
 
 function renderAuth() {
   resetVoiceState();
+  stopVoiceStream();
   removeRealtime();
 
   app.innerHTML = `
@@ -888,10 +1027,8 @@ function renderCreateProfile() {
       <div class="auth-card">
         <h2>Создай профиль</h2>
         <p class="muted">Так тебя будут видеть другие пользователи.</p>
-        <input class="field" id="display-name" maxlength="40"
-          placeholder="Твоё имя">
-        <input class="field" id="username" maxlength="24"
-          placeholder="username">
+        <input class="field" id="display-name" maxlength="40" placeholder="Твоё имя">
+        <input class="field" id="username" maxlength="24" placeholder="username">
         <button class="primary" id="save-profile">Продолжить</button>
         <div id="notice" class="notice hidden"></div>
       </div>
@@ -923,9 +1060,7 @@ function renderCreateProfile() {
       if (existing) throw new Error("Этот username уже занят.");
 
       const {error} = await supabase.from("profiles").upsert({
-        id:currentUser.id,
-        username,
-        display_name
+        id:currentUser.id,username,display_name
       },{onConflict:"id"});
 
       if (error) throw error;
@@ -970,8 +1105,7 @@ function renderApp() {
             </div>
             <button class="icon-btn" id="new-chat" title="Новый чат">＋</button>
           </div>
-          <input class="search" id="search"
-            placeholder="Поиск людей и чатов">
+          <input class="search" id="search" placeholder="Поиск людей и чатов">
         </div>
 
         <div class="tabs">
@@ -996,10 +1130,8 @@ function renderApp() {
           <div class="welcome-inner">
             <div class="welcome-logo">W</div>
             <h2>Привет, ${esc(currentProfile.display_name)}!</h2>
-            <p>
-              Твой мир общения начинается здесь.<br>
-              Выбери чат или найди новых людей.
-            </p>
+            <p>Твой мир общения начинается здесь.<br>
+            Выбери чат или найди новых людей.</p>
           </div>
         </div>
       </main>
@@ -1128,8 +1260,7 @@ async function loadChats() {
   if (!currentUser || !$("side-list")) return;
 
   try {
-    $("side-list").innerHTML =
-      `<div class="empty">Загружаем чаты...</div>`;
+    $("side-list").innerHTML = `<div class="empty">Загружаем чаты...</div>`;
 
     const {data:memberships,error:memberError} = await supabase
       .from("conversation_members")
@@ -1203,17 +1334,14 @@ async function loadChats() {
       );
 
     if (!chats.length) {
-      $("side-list").innerHTML =
-        `<div class="empty">Пока нет переписок.</div>`;
+      $("side-list").innerHTML = `<div class="empty">Пока нет переписок.</div>`;
       return;
     }
 
     $("side-list").innerHTML =
       `<div class="section-label">Мои чаты</div>` +
       chats.map(person => personRow(
-        person,
-        person.lastText,
-        clock(person.last?.created_at)
+        person,person.lastText,clock(person.last?.created_at)
       )).join("");
 
     $("side-list").querySelectorAll("[data-person]").forEach(row => {
@@ -1240,8 +1368,7 @@ async function openDirectChat(person) {
     );
 
     if (error) throw error;
-    if (!conversationId)
-      throw new Error("Сервер не вернул ID переписки.");
+    if (!conversationId) throw new Error("Сервер не вернул ID переписки.");
 
     await openChat(conversationId,person);
   } catch (error) {
@@ -1264,9 +1391,7 @@ async function openChat(conversationId,person) {
         <button class="mobile-back" id="back-chats">‹</button>
         ${avatarHTML(person)}
         <div>
-          <div class="chat-title">
-            ${esc(person.display_name || person.username)}
-          </div>
+          <div class="chat-title">${esc(person.display_name || person.username)}</div>
           <div class="chat-subtitle">@${esc(person.username || "")}</div>
         </div>
       </header>
@@ -1280,8 +1405,7 @@ async function openChat(conversationId,person) {
           autocomplete="off" placeholder="Напиши сообщение...">
         <button type="button" class="voice-btn" id="voice-record"
           aria-label="Записать голосовое">🎙</button>
-        <button type="button" id="send-text"
-          aria-label="Отправить">➤</button>
+        <button type="button" id="send-text" aria-label="Отправить">➤</button>
       </div>
       <div class="recording-status" id="recording-status"></div>
     </section>`;
@@ -1345,11 +1469,9 @@ async function loadMessages() {
 
     if (error) throw error;
 
-    if (
-      seq !== messageSequence ||
-      activeConversation !== conversationId ||
-      !$("messages")
-    ) return;
+    if (seq !== messageSequence ||
+        activeConversation !== conversationId ||
+        !$("messages")) return;
 
     const box = $("messages");
 
@@ -1366,12 +1488,11 @@ async function loadMessages() {
       if (message.message_type === "voice" && message.voice_path) {
         try {
           const url = await getVoiceUrl(message.voice_path);
-          content = `
-            <div class="voice-label">
-              🎙️ Голосовое · ${formatDuration(message.voice_duration)}
-            </div>
-            <audio class="voice-audio" controls playsinline
-              preload="none" src="${esc(url)}"></audio>`;
+          content = voicePlayerHTML(
+            "voice-"+message.id,
+            url,
+            message.voice_duration
+          );
         } catch (error) {
           console.error("Voice playback URL:",error);
           content = `<div class="voice-error">Не удалось загрузить аудио</div>`;
@@ -1387,13 +1508,12 @@ async function loadMessages() {
         </div>`;
     }));
 
-    if (
-      seq !== messageSequence ||
-      activeConversation !== conversationId ||
-      !$("messages")
-    ) return;
+    if (seq !== messageSequence ||
+        activeConversation !== conversationId ||
+        !$("messages")) return;
 
     box.innerHTML = rendered.join("");
+    bindVoicePlayers(box);
     box.scrollTop = box.scrollHeight;
   } catch (error) {
     if ($("messages")) {
@@ -1497,8 +1617,7 @@ function renderProfileView() {
   $("main-panel").innerHTML = `
     <div class="profile-view">
       <div class="profile-topbar">
-        <button class="profile-back" id="profile-back"
-          aria-label="Назад">‹</button>
+        <button class="profile-back" id="profile-back" aria-label="Назад">‹</button>
         <div class="profile-top-title">Мой профиль</div>
       </div>
 
@@ -1515,12 +1634,8 @@ function renderProfileView() {
       </section>
 
       <div class="profile-actions-grid">
-        <button class="profile-action primary-action" id="edit-profile">
-          ✎ Изменить имя
-        </button>
-        <button class="profile-action" id="copy-username">
-          ▢ Скопировать username
-        </button>
+        <button class="profile-action primary-action" id="edit-profile">✎ Изменить имя</button>
+        <button class="profile-action" id="copy-username">▢ Скопировать username</button>
       </div>
 
       <div class="profile-section-title">Информация</div>
@@ -1529,9 +1644,7 @@ function renderProfileView() {
           <div class="profile-info-icon">👤</div>
           <div class="profile-info-meta">
             <div class="profile-info-label">Имя профиля</div>
-            <div class="profile-info-value">
-              ${esc(currentProfile.display_name || "Не указано")}
-            </div>
+            <div class="profile-info-value">${esc(currentProfile.display_name || "Не указано")}</div>
           </div>
         </div>
         <div class="profile-info-row">
@@ -1545,9 +1658,7 @@ function renderProfileView() {
           <div class="profile-info-icon">📅</div>
           <div class="profile-info-meta">
             <div class="profile-info-label">Дата регистрации</div>
-            <div class="profile-info-value">
-              ${esc(registrationDate(currentProfile.created_at))}
-            </div>
+            <div class="profile-info-value">${esc(registrationDate(currentProfile.created_at))}</div>
           </div>
         </div>
         <div class="profile-info-row">
@@ -1606,6 +1717,7 @@ function renderProfileView() {
 
 async function logout() {
   resetVoiceState();
+  stopVoiceStream();
   removeRealtime();
 
   try {
@@ -1620,6 +1732,15 @@ async function logout() {
     alert("Не удалось выйти: " + error.message);
   }
 }
+
+/* Освобождаем микрофон при закрытии страницы */
+
+window.addEventListener("pagehide",() => {
+  if (voiceRecorder && voiceRecorder.state !== "inactive") {
+    try { voiceRecorder.stop(); } catch {}
+  }
+  stopVoiceStream();
+});
 
 async function start() {
   renderLoading();
