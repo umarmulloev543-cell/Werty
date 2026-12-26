@@ -17,7 +17,17 @@ let messageSequence = 0;
 let openingChat = false;
 let demoCode = "";
 
-const APP_VERSION = "1.0.0";
+let voiceRecorder = null;
+let voiceStream = null;
+let voiceChunks = [];
+let voiceStartedAt = 0;
+let voiceBlob = null;
+let voicePreviewUrl = null;
+let voiceDuration = 0;
+let voiceTargetConversation = null;
+let discardRecording = false;
+
+const APP_VERSION = "1.1.0";
 
 if (!app) throw new Error("Не найден элемент #app");
 
@@ -250,8 +260,19 @@ button{cursor:pointer}
 }
 .message.mine .message-time{color:#e5d8ff}
 
+/* Голосовые сообщения */
+.voice-audio{
+  display:block;width:min(260px,65vw);
+  height:42px;max-width:100%;
+  margin:3px 0
+}
+.voice-label{
+  font-size:12px;font-weight:700;margin-bottom:5px;
+  color:#e7dcff
+}
+.voice-error{font-size:12px;color:#ffc2d0}
 .send-area{
-  flex:0 0 auto;display:flex;gap:10px;
+  flex:0 0 auto;display:flex;gap:9px;align-items:center;
   padding:13px 20px calc(13px + var(--safe));
   border-top:1px solid var(--line);background:#100d19
 }
@@ -266,7 +287,36 @@ button{cursor:pointer}
   background:var(--purple);color:white;font-size:20px
 }
 .send-area button:disabled{opacity:.5}
-
+.voice-btn{
+  width:47px!important;flex:0 0 47px!important;
+  height:48px;background:#2a2140!important;
+  border:1px solid #493765!important;font-size:21px!important
+}
+.voice-btn.recording{
+  background:#a82d50!important;border-color:#e35b7e!important;
+  animation:voicePulse 1.2s infinite
+}
+@keyframes voicePulse{
+  50%{box-shadow:0 0 0 6px #e35b7e22}
+}
+.voice-preview{
+  display:flex;flex-direction:column;gap:9px;
+  padding:12px 15px;border-top:1px solid var(--line);
+  background:#171224
+}
+.voice-preview audio{width:100%;height:40px}
+.voice-preview-actions{display:flex;gap:9px}
+.voice-preview-actions button{
+  flex:1;min-height:42px;border:0;border-radius:12px;
+  color:white;font-weight:700;background:#302544
+}
+.voice-preview-actions .voice-send{
+  background:linear-gradient(110deg,#8b5cf6,#6d28d9)
+}
+.recording-status{
+  color:#ff9ab3;font-size:12px;font-weight:700;
+  padding:0 3px;white-space:nowrap
+}
 .empty{
   padding:25px 14px;text-align:center;
   color:var(--muted);font-size:13px;line-height:1.5
@@ -384,7 +434,9 @@ button{cursor:pointer}
   .messages{min-height:0;padding:14px 12px;gap:8px}
   .message{max-width:84%;padding:8px 10px 6px}
   .message-text{font-size:14px}
-  .send-area{padding-left:12px;padding-right:12px}
+  .send-area{padding-left:12px;padding-right:12px;gap:7px}
+  .send-area input{padding:0 11px;font-size:14px}
+  .voice-audio{width:min(245px,65vw)}
   .profile-view{
     padding:calc(13px + env(safe-area-inset-top,0px)) 14px
       calc(25px + var(--safe))
@@ -451,8 +503,322 @@ function renderLoading() {
     </div>`;
 }
 
+/* Голосовые сообщения */
+
+function stopVoiceStream() {
+  if (voiceStream) {
+    voiceStream.getTracks().forEach(track => track.stop());
+    voiceStream = null;
+  }
+}
+
+function clearVoicePreview() {
+  if (voicePreviewUrl) {
+    URL.revokeObjectURL(voicePreviewUrl);
+    voicePreviewUrl = null;
+  }
+  voiceBlob = null;
+  voiceDuration = 0;
+  voiceTargetConversation = null;
+  $("voice-preview")?.remove();
+}
+
+function resetVoiceState() {
+  discardRecording = true;
+
+  if (voiceRecorder && voiceRecorder.state !== "inactive") {
+    try { voiceRecorder.stop(); } catch {}
+  }
+
+  stopVoiceStream();
+  voiceRecorder = null;
+  voiceChunks = [];
+  voiceStartedAt = 0;
+  clearVoicePreview();
+
+  const mic = $("voice-record");
+  if (mic) {
+    mic.classList.remove("recording");
+    mic.textContent = "🎙";
+    mic.disabled = false;
+  }
+
+  const status = $("recording-status");
+  if (status) status.textContent = "";
+}
+
+function formatDuration(seconds) {
+  const value = Math.max(0, Number(seconds) || 0);
+  const minutes = Math.floor(value / 60);
+  const rest = value % 60;
+  return `${minutes}:${String(rest).padStart(2,"0")}`;
+}
+
+function supportedAudioMime() {
+  if (!window.MediaRecorder ||
+      typeof MediaRecorder.isTypeSupported !== "function") return "";
+
+  const options = [
+    "audio/mp4",
+    "audio/webm;codecs=opus",
+    "audio/webm",
+    "audio/ogg;codecs=opus",
+    "audio/ogg"
+  ];
+
+  return options.find(type => MediaRecorder.isTypeSupported(type)) || "";
+}
+
+async function startVoiceRecording() {
+  if (!activeConversation) return;
+
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+    alert("Запись голосовых не поддерживается этим браузером. Открой Werty в Safari или Chrome.");
+    return;
+  }
+
+  if (!window.isSecureContext) {
+    alert("Для доступа к микрофону нужен защищённый HTTPS-сайт.");
+    return;
+  }
+
+  const mic = $("voice-record");
+  if (mic) mic.disabled = true;
+
+  try {
+    resetVoiceState();
+    discardRecording = false;
+
+    const conversationAtStart = activeConversation;
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+
+    if (activeConversation !== conversationAtStart) {
+      stream.getTracks().forEach(track => track.stop());
+      return;
+    }
+
+    voiceStream = stream;
+    voiceChunks = [];
+    voiceStartedAt = Date.now();
+    voiceTargetConversation = conversationAtStart;
+
+    const mimeType = supportedAudioMime();
+    voiceRecorder = mimeType
+      ? new MediaRecorder(stream,{mimeType})
+      : new MediaRecorder(stream);
+
+    voiceRecorder.ondataavailable = event => {
+      if (event.data && event.data.size > 0) {
+        voiceChunks.push(event.data);
+      }
+    };
+
+    voiceRecorder.onerror = event => {
+      console.error("MediaRecorder:",event.error);
+      alert("Ошибка записи голосового сообщения.");
+      resetVoiceState();
+    };
+
+    voiceRecorder.onstop = () => {
+      stopVoiceStream();
+
+      if (discardRecording) {
+        voiceChunks = [];
+        voiceRecorder = null;
+        return;
+      }
+
+      const actualType = voiceRecorder?.mimeType ||
+        voiceChunks[0]?.type || "audio/webm";
+
+      voiceBlob = new Blob(voiceChunks,{type:actualType});
+      voiceDuration = Math.max(1,Math.round((Date.now()-voiceStartedAt)/1000));
+      voiceChunks = [];
+      voiceRecorder = null;
+
+      if (!voiceBlob.size) {
+        alert("Запись получилась пустой. Попробуй ещё раз.");
+        clearVoicePreview();
+        return;
+      }
+
+      if (activeConversation !== voiceTargetConversation) {
+        clearVoicePreview();
+        return;
+      }
+
+      showVoicePreview();
+    };
+
+    voiceRecorder.start();
+
+    if (mic) {
+      mic.disabled = false;
+      mic.classList.add("recording");
+      mic.textContent = "■";
+    }
+
+    const status = $("recording-status");
+    if (status) status.textContent = "Идёт запись… нажми ■ для остановки";
+  } catch (error) {
+    console.error(error);
+    stopVoiceStream();
+    voiceRecorder = null;
+
+    if (mic) {
+      mic.disabled = false;
+      mic.classList.remove("recording");
+      mic.textContent = "🎙";
+    }
+
+    alert(
+      error.name === "NotAllowedError"
+        ? "Нет доступа к микрофону. Разреши микрофон для Safari в настройках iPhone."
+        : "Не удалось начать запись: " + (error.message || error)
+    );
+  }
+}
+
+function stopVoiceRecording() {
+  if (voiceRecorder && voiceRecorder.state !== "inactive") {
+    const status = $("recording-status");
+    if (status) status.textContent = "Обрабатываем запись…";
+    try { voiceRecorder.stop(); }
+    catch (error) {
+      console.error(error);
+      resetVoiceState();
+    }
+  }
+}
+
+function showVoicePreview() {
+  $("voice-preview")?.remove();
+
+  const preview = document.createElement("div");
+  preview.id = "voice-preview";
+  preview.className = "voice-preview";
+
+  voicePreviewUrl = URL.createObjectURL(voiceBlob);
+
+  preview.innerHTML = `
+    <div class="voice-label">
+      🎙️ Голосовое сообщение · ${formatDuration(voiceDuration)}
+    </div>
+    <audio controls playsinline src="${esc(voicePreviewUrl)}"></audio>
+    <div class="voice-preview-actions">
+      <button type="button" id="cancel-voice">Отмена</button>
+      <button type="button" class="voice-send" id="send-voice">
+        Отправить
+      </button>
+    </div>`;
+
+  const chat = document.querySelector(".chat-view");
+  const form = $("send-form");
+  if (chat && form) chat.insertBefore(preview,form);
+
+  $("cancel-voice").onclick = () => {
+    clearVoicePreview();
+    const status = $("recording-status");
+    if (status) status.textContent = "";
+  };
+
+  $("send-voice").onclick = sendVoiceMessage;
+
+  const status = $("recording-status");
+  if (status) status.textContent = "";
+}
+
+async function sendVoiceMessage() {
+  if (!voiceBlob || !activeConversation ||
+      voiceTargetConversation !== activeConversation) return;
+
+  const conversationId = activeConversation;
+  const blob = voiceBlob;
+  const duration = voiceDuration;
+
+  const sendButton = $("send-voice");
+  if (sendButton) {
+    sendButton.disabled = true;
+    sendButton.textContent = "Отправляем…";
+  }
+
+  const mime = (blob.type || "audio/webm").split(";")[0].toLowerCase();
+
+  let extension = "webm";
+  if (mime === "audio/mp4" || mime === "audio/x-m4a") extension = "mp4";
+  else if (mime === "audio/ogg") extension = "ogg";
+  else if (mime === "audio/mpeg") extension = "mp3";
+  else if (mime !== "audio/webm") {
+    alert("Неподдерживаемый формат записи: " + mime);
+    if (sendButton) {
+      sendButton.disabled = false;
+      sendButton.textContent = "Отправить";
+    }
+    return;
+  }
+
+  const randomName = globalThis.crypto?.randomUUID
+    ? crypto.randomUUID()
+    : Date.now() + "-" + Math.random().toString(36).slice(2);
+
+  const path = `${currentUser.id}/${conversationId}/${randomName}.${extension}`;
+  let uploaded = false;
+
+  try {
+    const {error: uploadError} = await supabase.storage
+      .from("voice-messages")
+      .upload(path,blob,{
+        contentType:mime,
+        upsert:false
+      });
+
+    if (uploadError) throw uploadError;
+    uploaded = true;
+
+    const {error: insertError} = await supabase.from("messages").insert({
+      conversation_id:conversationId,
+      sender_id:currentUser.id,
+      body:"",
+      message_type:"voice",
+      voice_path:path,
+      voice_duration:duration
+    });
+
+    if (insertError) throw insertError;
+
+    clearVoicePreview();
+    await loadMessages();
+  } catch (error) {
+    console.error(error);
+
+    if (uploaded) {
+      await supabase.storage.from("voice-messages").remove([path]);
+    }
+
+    alert("Не удалось отправить голосовое: " + (error.message || error));
+
+    if (sendButton) {
+      sendButton.disabled = false;
+      sendButton.textContent = "Отправить";
+    }
+  }
+}
+
+async function getVoiceUrl(path) {
+  const {data,error} = await supabase.storage
+    .from("voice-messages")
+    .createSignedUrl(path,3600);
+
+  if (error) throw error;
+  return data.signedUrl;
+}
+
+/* Авторизация */
+
 function renderAuth() {
+  resetVoiceState();
   removeRealtime();
+
   app.innerHTML = `
     <section class="auth-wrap">
       <div class="auth-brand">
@@ -499,7 +865,7 @@ function renderAuth() {
     button.textContent = "Входим...";
 
     try {
-      const { data, error } = await supabase.auth.signInAnonymously();
+      const {data,error} = await supabase.auth.signInAnonymously();
       if (error) throw error;
       currentUser = data.user;
       await checkProfile();
@@ -546,35 +912,35 @@ function renderCreateProfile() {
     button.disabled = true;
 
     try {
-      const { data: existing, error: checkError } = await supabase
+      const {data:existing,error:checkError} = await supabase
         .from("profiles")
         .select("id")
-        .eq("username", username)
-        .neq("id", currentUser.id)
+        .eq("username",username)
+        .neq("id",currentUser.id)
         .maybeSingle();
 
       if (checkError) throw checkError;
       if (existing) throw new Error("Этот username уже занят.");
 
-      const { error } = await supabase.from("profiles").upsert({
-        id: currentUser.id,
+      const {error} = await supabase.from("profiles").upsert({
+        id:currentUser.id,
         username,
         display_name
-      }, { onConflict: "id" });
+      },{onConflict:"id"});
 
       if (error) throw error;
       await checkProfile();
     } catch (error) {
-      notice(error.message || "Не удалось сохранить профиль.", true);
+      notice(error.message || "Не удалось сохранить профиль.",true);
       button.disabled = false;
     }
   };
 }
 
 async function checkProfile() {
-  const { data, error } = await supabase.from("profiles")
+  const {data,error} = await supabase.from("profiles")
     .select("id,username,display_name,avatar_url,created_at")
-    .eq("id", currentUser.id)
+    .eq("id",currentUser.id)
     .maybeSingle();
 
   if (error) throw error;
@@ -584,7 +950,10 @@ async function checkProfile() {
   renderApp();
 }
 
+/* Главный экран */
+
 function renderApp() {
+  resetVoiceState();
   mobileChat(false);
 
   app.innerHTML = `
@@ -643,7 +1012,7 @@ function renderApp() {
   $("nav-contacts").onclick = () => setView("contacts");
   $("nav-profile").onclick = renderProfileView;
 
-  $("search").addEventListener("input", event => {
+  $("search").addEventListener("input",event => {
     clearTimeout(searchTimer);
     const value = event.target.value;
 
@@ -654,7 +1023,7 @@ function renderApp() {
       } else {
         loadChats();
       }
-    }, 250);
+    },250);
   });
 
   $("app-shell").dataset.view = "chats";
@@ -664,11 +1033,15 @@ function renderApp() {
 function setView(view) {
   if (!$("app-shell")) return;
 
+  resetVoiceState();
+  removeRealtime();
+  activeConversation = null;
+
   $("app-shell").dataset.view = view;
-  $("tab-chats").classList.toggle("active", view === "chats");
-  $("tab-contacts").classList.toggle("active", view === "contacts");
-  $("nav-chats").classList.toggle("active", view === "chats");
-  $("nav-contacts").classList.toggle("active", view === "contacts");
+  $("tab-chats").classList.toggle("active",view === "chats");
+  $("tab-contacts").classList.toggle("active",view === "contacts");
+  $("nav-chats").classList.toggle("active",view === "chats");
+  $("nav-contacts").classList.toggle("active",view === "contacts");
   $("nav-profile").classList.remove("active");
 
   $("search").value = "";
@@ -685,7 +1058,7 @@ function setView(view) {
   }
 }
 
-function personRow(person, subtitle = "", time = "") {
+function personRow(person,subtitle = "",time = "") {
   return `
     <button class="person-row" data-person="${esc(person.id)}">
       ${avatarHTML(person)}
@@ -702,7 +1075,7 @@ function personRow(person, subtitle = "", time = "") {
 }
 
 async function searchUsers(rawQuery) {
-  const query = rawQuery.trim().replace(/^@/, "");
+  const query = rawQuery.trim().replace(/^@/,"");
   const seq = ++searchSequence;
 
   if (query.length < 2) {
@@ -719,11 +1092,11 @@ async function searchUsers(rawQuery) {
   $("side-list").innerHTML = `<div class="empty">Ищем людей...</div>`;
 
   try {
-    const safeQuery = query.replace(/[,%()]/g, "");
-    const { data, error } = await supabase.from("profiles")
+    const safeQuery = query.replace(/[,%()]/g,"");
+    const {data,error} = await supabase.from("profiles")
       .select("id,username,display_name,avatar_url")
       .or(`username.ilike.${safeQuery}%,display_name.ilike.%${safeQuery}%`)
-      .neq("id", currentUser.id)
+      .neq("id",currentUser.id)
       .limit(30);
 
     if (error) throw error;
@@ -737,7 +1110,7 @@ async function searchUsers(rawQuery) {
 
     $("side-list").innerHTML =
       `<div class="section-label">Результаты поиска</div>` +
-      data.map(person => personRow(person, "@"+person.username)).join("");
+      data.map(person => personRow(person,"@"+person.username)).join("");
 
     $("side-list").querySelectorAll("[data-person]").forEach(row => {
       row.onclick = () => {
@@ -758,10 +1131,10 @@ async function loadChats() {
     $("side-list").innerHTML =
       `<div class="empty">Загружаем чаты...</div>`;
 
-    const { data: memberships, error: memberError } = await supabase
+    const {data:memberships,error:memberError} = await supabase
       .from("conversation_members")
       .select("conversation_id")
-      .eq("user_id", currentUser.id);
+      .eq("user_id",currentUser.id);
 
     if (memberError) throw memberError;
 
@@ -775,10 +1148,10 @@ async function loadChats() {
       return;
     }
 
-    const { data: members, error: membersError } = await supabase
+    const {data:members,error:membersError} = await supabase
       .from("conversation_members")
       .select("conversation_id,user_id")
-      .in("conversation_id", ids);
+      .in("conversation_id",ids);
 
     if (membersError) throw membersError;
 
@@ -792,18 +1165,18 @@ async function loadChats() {
       return;
     }
 
-    const { data: people, error: peopleError } = await supabase
+    const {data:people,error:peopleError} = await supabase
       .from("profiles")
       .select("id,username,display_name,avatar_url")
-      .in("id", otherIds);
+      .in("id",otherIds);
 
     if (peopleError) throw peopleError;
 
-    const { data: messages, error: messagesError } = await supabase
+    const {data:messages,error:messagesError} = await supabase
       .from("messages")
-      .select("conversation_id,body,created_at,sender_id")
-      .in("conversation_id", ids)
-      .order("created_at", { ascending: false })
+      .select("conversation_id,body,created_at,sender_id,message_type")
+      .in("conversation_id",ids)
+      .order("created_at",{ascending:false})
       .limit(200);
 
     if (messagesError) throw messagesError;
@@ -818,7 +1191,11 @@ async function loadChats() {
         message.conversation_id === conversationId
       );
 
-      return {...person,conversation_id:conversationId,last};
+      const lastText = last?.message_type === "voice"
+        ? "🎙️ Голосовое сообщение"
+        : last?.body || "@"+person.username;
+
+      return {...person,conversation_id:conversationId,last,lastText};
     }).filter(person => person.conversation_id)
       .sort((a,b) =>
         new Date(b.last?.created_at || 0) -
@@ -835,14 +1212,14 @@ async function loadChats() {
       `<div class="section-label">Мои чаты</div>` +
       chats.map(person => personRow(
         person,
-        person.last?.body || "@"+person.username,
+        person.lastText,
         clock(person.last?.created_at)
       )).join("");
 
     $("side-list").querySelectorAll("[data-person]").forEach(row => {
       row.onclick = () => {
         const person = chats.find(item => item.id === row.dataset.person);
-        if (person) openChat(person.conversation_id, person);
+        if (person) openChat(person.conversation_id,person);
       };
     });
   } catch (error) {
@@ -857,7 +1234,7 @@ async function openDirectChat(person) {
   openingChat = true;
 
   try {
-    const { data: conversationId, error } = await supabase.rpc(
+    const {data:conversationId,error} = await supabase.rpc(
       "create_direct_conversation",
       {other_user_id:person.id}
     );
@@ -866,7 +1243,7 @@ async function openDirectChat(person) {
     if (!conversationId)
       throw new Error("Сервер не вернул ID переписки.");
 
-    await openChat(conversationId, person);
+    await openChat(conversationId,person);
   } catch (error) {
     console.error(error);
     alert("Не удалось открыть чат: " + (error.message || error));
@@ -875,7 +1252,8 @@ async function openDirectChat(person) {
   }
 }
 
-async function openChat(conversationId, person) {
+async function openChat(conversationId,person) {
+  resetVoiceState();
   removeRealtime();
   activeConversation = conversationId;
   mobileChat(true);
@@ -897,24 +1275,45 @@ async function openChat(conversationId, person) {
         <div class="empty">Загружаем сообщения...</div>
       </div>
 
-      <form class="send-area" id="send-form">
+      <div class="send-area" id="send-form">
         <input id="message-input" maxlength="4000"
           autocomplete="off" placeholder="Напиши сообщение...">
-        <button type="submit" aria-label="Отправить">➤</button>
-      </form>
+        <button type="button" class="voice-btn" id="voice-record"
+          aria-label="Записать голосовое">🎙</button>
+        <button type="button" id="send-text"
+          aria-label="Отправить">➤</button>
+      </div>
+      <div class="recording-status" id="recording-status"></div>
     </section>`;
 
   $("back-chats").onclick = () => {
+    resetVoiceState();
+    removeRealtime();
     activeConversation = null;
     mobileChat(false);
+    loadChats();
   };
 
-  $("send-form").onsubmit = async event => {
-    event.preventDefault();
-    await sendMessage();
+  $("send-text").onclick = sendMessage;
+
+  $("message-input").onkeydown = event => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      sendMessage();
+    }
+  };
+
+  $("voice-record").onclick = () => {
+    if (voiceRecorder && voiceRecorder.state !== "inactive") {
+      stopVoiceRecording();
+    } else {
+      startVoiceRecording();
+    }
   };
 
   await loadMessages();
+
+  if (activeConversation !== conversationId) return;
 
   realtimeChannel = supabase.channel("messages-" + conversationId)
     .on("postgres_changes",{
@@ -923,7 +1322,10 @@ async function openChat(conversationId, person) {
       table:"messages",
       filter:"conversation_id=eq." + conversationId
     },() => {
-      if (activeConversation === conversationId) loadMessages();
+      if (activeConversation === conversationId) {
+        loadMessages();
+        loadChats();
+      }
     })
     .subscribe();
 }
@@ -936,7 +1338,7 @@ async function loadMessages() {
 
   try {
     const {data,error} = await supabase.from("messages")
-      .select("id,conversation_id,sender_id,body,created_at")
+      .select("id,conversation_id,sender_id,body,created_at,message_type,voice_path,voice_duration")
       .eq("conversation_id",conversationId)
       .order("created_at",{ascending:true})
       .limit(200);
@@ -957,13 +1359,41 @@ async function loadMessages() {
       return;
     }
 
-    box.innerHTML = data.map(message => `
-      <div class="message${message.sender_id === currentUser.id ? " mine" : ""}">
-        <div class="message-text">${esc(message.body)}</div>
-        <div class="message-time">${esc(clock(message.created_at))}</div>
-      </div>
-    `).join("");
+    const rendered = await Promise.all(data.map(async message => {
+      const mine = message.sender_id === currentUser.id;
+      let content = "";
 
+      if (message.message_type === "voice" && message.voice_path) {
+        try {
+          const url = await getVoiceUrl(message.voice_path);
+          content = `
+            <div class="voice-label">
+              🎙️ Голосовое · ${formatDuration(message.voice_duration)}
+            </div>
+            <audio class="voice-audio" controls playsinline
+              preload="none" src="${esc(url)}"></audio>`;
+        } catch (error) {
+          console.error("Voice playback URL:",error);
+          content = `<div class="voice-error">Не удалось загрузить аудио</div>`;
+        }
+      } else {
+        content = `<div class="message-text">${esc(message.body)}</div>`;
+      }
+
+      return `
+        <div class="message${mine ? " mine" : ""}">
+          ${content}
+          <div class="message-time">${esc(clock(message.created_at))}</div>
+        </div>`;
+    }));
+
+    if (
+      seq !== messageSequence ||
+      activeConversation !== conversationId ||
+      !$("messages")
+    ) return;
+
+    box.innerHTML = rendered.join("");
     box.scrollTop = box.scrollHeight;
   } catch (error) {
     if ($("messages")) {
@@ -981,7 +1411,7 @@ async function sendMessage() {
   if (!body) return;
 
   const conversationId = activeConversation;
-  const button = $("send-form")?.querySelector("button");
+  const button = $("send-text");
 
   if (button) button.disabled = true;
 
@@ -989,7 +1419,8 @@ async function sendMessage() {
     const {error} = await supabase.from("messages").insert({
       conversation_id:conversationId,
       sender_id:currentUser.id,
-      body
+      body,
+      message_type:"text"
     });
 
     if (error) throw error;
@@ -1007,6 +1438,7 @@ async function sendMessage() {
 /* Профиль */
 
 function returnToChats() {
+  resetVoiceState();
   activeConversation = null;
   removeRealtime();
 
@@ -1052,7 +1484,10 @@ async function copyUsername() {
 function renderProfileView() {
   if (!$("main-panel")) return;
 
+  resetVoiceState();
   removeRealtime();
+  activeConversation = null;
+
   $("nav-profile").classList.add("active");
   $("nav-chats").classList.remove("active");
   $("nav-contacts").classList.remove("active");
@@ -1170,6 +1605,7 @@ function renderProfileView() {
 }
 
 async function logout() {
+  resetVoiceState();
   removeRealtime();
 
   try {
